@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#6E1E2B" />
+<title>Inventario AIP</title>
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Inventario AIP" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
+  :root{
+    --bg:#F7F2E6; --card:#FFFFFF; --ink:#2B1116; --inkSoft:#6E544E;
+    --accent:#6E1E2B; --accentDark:#5C0F1D; --accentSoft:#F1DCC9; --gold:#C99A3B; --border:#E3D3B8;
+    --bueno:#2F7D4C; --regular:#8F6516; --malo:#B23A2E;
+    --buenoSoft:#E4F2E8; --regularSoft:#F8EDD5; --maloSoft:#F7E1DE;
+  }
+  *{box-sizing:border-box; font-family:'Courier Prime','Courier New',Courier,monospace;}
+  body{margin:0; background:var(--bg); color:var(--ink); padding-bottom:60px; font-size:15px;}
+  h1,h2,h3,b,strong,th,button,.stat-value,.eyebrow,.section-label{font-weight:700;}
+  button{cursor:pointer;}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold); outline-offset:1px;}
+
+  /* Encabezado */
+  header{padding:24px 20px 16px; border-bottom:3px double var(--gold); background:linear-gradient(180deg, var(--accentSoft) 0%, rgba(255,255,255,0) 100%);}
+  .header-row{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; max-width:1200px; margin:0 auto;}
+  .header-left{display:flex; align-items:center; gap:14px; flex:1; min-width:260px;}
+  .logo-badge{width:68px; height:68px; min-width:68px; border-radius:9999px; background:#fff; border:3px solid #fff; box-shadow:0 2px 6px rgba(43,17,22,.35), 0 0 0 3px var(--gold); overflow:hidden;}
+  .logo-badge img{width:100%; height:100%; object-fit:contain;}
+  .eyebrow{color:var(--accent); font-size:11px; text-transform:uppercase; letter-spacing:.1em; margin:0;}
+  #schoolTitle{font-size:1.5rem; font-weight:700; color:var(--accentDark); margin:2px 0 0; line-height:1.2;}
+  @media(max-width:500px){#schoolTitle{font-size:1.15rem;}}
+  .subtitle{font-size:.9rem; color:var(--inkSoft); margin:2px 0 0;}
+  #saveState{font-size:13px; color:var(--bueno); min-height:20px;}
+  #saveState.error{color:var(--malo);}
+
+  /* Pestañas */
+  nav.tabs{display:flex; gap:6px; flex-wrap:wrap; max-width:1200px; margin:16px auto 0; padding:0 20px;}
+  @media(max-width:760px){nav.tabs{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:4px;} .tab{flex:0 0 auto;}}
+  .tab{background:var(--card); border:1px solid var(--border); color:var(--inkSoft); padding:10px 14px; border-radius:8px; font-size:14px; min-height:44px;}
+  .tab[aria-selected="true"]{background:var(--accent); color:#fff; border-color:var(--accent);}
+  main{max-width:1200px; margin:0 auto; padding:0 20px;}
+  .panel{display:none;} .panel.active{display:block;}
+  .section-label{font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--accent); margin:24px 0 8px;}
+
+  /* Estadísticas */
+  .stats-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:20px;}
+  @media(min-width:700px){.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  .stat-card{background:var(--card); border:1px solid var(--border); border-radius:8px; padding:12px 14px;}
+  .stat-value{font-size:1.7rem; margin:0;}
+  .stat-label{font-size:12px; color:var(--inkSoft); margin:2px 0 0;}
+
+  /* Barra de herramientas */
+  .toolbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:18px;}
+  .search-box{display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--border); border-radius:6px; padding:0 12px; flex:1 1 240px; min-height:44px;}
+  .search-box input{border:none; outline:none; background:transparent; width:100%; font-size:14px; padding:10px 0;}
+  select,input,textarea{font-size:14px; color:var(--ink);}
+  .toolbar select{background:var(--card); border:1px solid var(--border); border-radius:6px; padding:0 10px; min-height:44px; flex:1 1 170px; max-width:100%;}
+  @media(max-width:760px){.toolbar .btn.primary{flex:1 1 100%;}}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:6px; padding:10px 16px; font-size:14px; min-height:44px; border:1px solid var(--accent); background:var(--card); color:var(--accent);}
+  .btn.primary{background:var(--accent); color:#fff;}
+  .btn.danger{border-color:var(--malo); color:var(--malo);}
+  .btn.danger-fill{background:var(--malo); border-color:var(--malo); color:#fff;}
+  [hidden]{display:none !important;}
+  .btn.small{min-height:36px; padding:6px 10px; font-size:13px;}
+  .btn svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+  .result-count{font-size:13px; color:var(--inkSoft); margin:12px 0 0;}
+
+  /* Tabla de bienes */
+  .table-box{overflow-x:auto; background:var(--card); border:1px solid var(--border); border-radius:10px; margin-top:10px;}
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th,td{padding:9px 10px; text-align:left; border-bottom:1px solid var(--border); vertical-align:top;}
+  th{background:#FBF6EC; color:var(--accent); font-size:12px; text-transform:uppercase; letter-spacing:.05em; white-space:nowrap;}
+  td.num,th.num{text-align:right;}
+  tbody tr:hover{background:#FDF9F2;}
+  .muted{color:var(--inkSoft); font-size:12px;}
+  .estado{display:inline-block; padding:2px 8px; border-radius:9999px; font-size:12px; font-weight:700; white-space:nowrap;}
+  .estado.B{background:var(--buenoSoft); color:var(--bueno);}
+  .estado.R{background:var(--regularSoft); color:var(--regular);}
+  .estado.M{background:var(--maloSoft); color:var(--malo);}
+  .row-actions{display:flex; gap:6px; flex-wrap:nowrap;}
+  .empty{padding:32px 16px; text-align:center; color:var(--inkSoft);}
+  @media(max-width:760px){
+    #bienesTable thead{display:none;}
+    #bienesTable tr{display:block; border-bottom:2px dashed var(--border); padding:8px 4px;}
+    #bienesTable td{display:flex; gap:10px; border:none; padding:4px 10px;}
+    #bienesTable td::before{content:attr(data-label); flex:0 0 110px; color:var(--inkSoft); font-size:12px;}
+    #bienesTable td.num{text-align:left;}
+    #bienesTable td[data-label="N°"]{display:none;}
+    #bienesTable td.empty{display:block; text-align:center;}
+    #bienesTable td.empty::before{display:none;}
+    .row-actions{flex-wrap:wrap;}
+  }
+
+  /* Resumen */
+  .two-col{display:grid; grid-template-columns:1fr; gap:16px;}
+  @media(min-width:900px){.two-col{grid-template-columns:2fr 1fr;}}
+  .bar{display:flex; height:10px; border-radius:5px; overflow:hidden; background:#EFE6D6; min-width:80px;}
+  .bar span{display:block; height:100%;}
+  tfoot td{font-weight:700; background:#FBF6EC;}
+  .group-row td{background:var(--accentSoft); color:var(--accentDark); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.06em;}
+  #equiposTable td.total,#equiposTable th.total{background:#FBF3EA; font-weight:700;}
+  #equiposTable td.op{color:var(--bueno); font-weight:700;}
+  #equiposTable td.inop{color:var(--malo); font-weight:700;}
+  #equiposTable td.zero{color:#C9B9A6; font-weight:400;}
+  .xo-grid{margin-top:10px;}
+  @media(min-width:700px){.xo-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  .brm{display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0 4px; font-size:13px; font-weight:700;}
+  .brm .b{color:var(--bueno);} .brm .r{color:var(--regular);} .brm .m{color:var(--malo);}
+  .resumen-note{font-size:12px; color:var(--inkSoft); margin:8px 0 0;}
+
+  /* Red */
+  .card{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px;}
+  .form-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px;}
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field label{font-size:12px; color:var(--inkSoft);}
+  .field input,.field select,.field textarea{border:1px solid var(--border); border-radius:6px; padding:9px 10px; background:#fff; min-height:42px; width:100%;}
+  .field textarea{min-height:70px; resize:vertical;}
+  .field.wide{grid-column:1/-1;}
+  .inline{display:flex; gap:6px;}
+  .inline input{flex:1; min-width:0;}
+  .sn-btn{font-size:12px; border:1px solid var(--gold); color:var(--accent); background:none; border-radius:6px; padding:0 10px; min-height:42px; flex-shrink:0;}
+  .flow{display:flex; flex-direction:column; align-items:center; gap:0; margin-top:8px;}
+  .flow-row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+  .node{border:1.5px solid var(--accent); background:#FBF3EA; border-radius:8px; padding:8px 12px; text-align:center; font-size:13px; min-width:170px;}
+  .node b{display:block; color:var(--accent);}
+  .node.ok{border-color:var(--bueno); background:var(--buenoSoft);} .node.ok b{color:var(--bueno);}
+  .node.no{border-color:var(--malo); background:var(--maloSoft);} .node.no b{color:var(--malo);}
+  .node.dark{background:var(--accent); color:#fff;} .node.dark b{color:#fff;}
+  .down{color:var(--inkSoft); font-size:18px; line-height:26px;}
+  .check{font-size:13px; padding:8px 12px; border-radius:6px; margin-top:12px;}
+  .check.ok{background:var(--buenoSoft); color:var(--bueno);} .check.warn{background:var(--regularSoft); color:var(--regular);}
+
+  /* Diálogo */
+  dialog{border:none; border-radius:12px; padding:0; width:min(720px, 96vw); max-height:92vh; box-shadow:0 20px 60px rgba(43,17,22,.35);}
+  dialog::backdrop{background:rgba(43,17,22,.45);}
+  .dlg-head{display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:3px double var(--gold); background:var(--accentSoft);}
+  .dlg-head h2{margin:0; font-size:1.15rem; color:var(--accentDark);}
+  .dlg-body{padding:16px 18px; overflow:auto; max-height:calc(92vh - 140px);}
+  .dlg-foot{display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; padding:12px 18px; border-top:1px solid var(--border);}
+  .estado-pick{display:flex; gap:8px;}
+  .estado-pick label{flex:1; display:flex; align-items:center; justify-content:center; gap:6px; border:1.5px solid var(--border); border-radius:6px; min-height:42px; font-size:14px; cursor:pointer;}
+  .estado-pick input{accent-color:var(--accent); width:18px !important; height:18px; min-height:0 !important; flex:none; margin:0;}
+  @media(max-width:500px){.estado-pick{gap:6px;} .estado-pick label{font-size:12.5px; gap:4px; padding:0 4px; text-align:center;} .logo-badge{width:52px;height:52px;min-width:52px;} header{padding:16px 16px 12px;} .eyebrow{font-size:10px;} .subtitle{font-size:.8rem;}}
+  .estado-pick label:has(input:checked){border-color:var(--accent); background:var(--accentSoft);}
+  .warn-text{color:var(--malo); font-size:12px; min-height:16px;}
+  .icon-btn{background:none; border:none; font-size:22px; color:var(--accent); width:44px; height:44px;}
+
+  footer{font-size:12px; color:var(--inkSoft); padding:0 20px; margin:32px auto 0; max-width:1200px;}
+  .tools-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px;}
+  .tools-grid .card p{font-size:13px; color:var(--inkSoft); margin:6px 0 12px;}
+  .tools-grid h3{margin:0; font-size:1rem; color:var(--accent);}
+
+  /* Sala de cómputo */
+  .lab-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--inkSoft); margin-top:14px; align-items:center;}
+  .dot{display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:4px;}
+  .pc-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:8px; margin-top:12px;}
+  .pc{position:relative; min-height:72px; border-radius:10px; border:2px solid; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 4px; font-size:13px;}
+  .pc svg{width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+  .pc small{font-size:10.5px; font-weight:400;}
+  .pc.ok{border-color:var(--bueno); color:var(--bueno); background:var(--buenoSoft);}
+  .pc.falla{border-color:#C99A3B; color:var(--regular); background:var(--regularSoft);}
+  .pc.mal{border-color:var(--malo); color:var(--malo); background:var(--maloSoft);}
+  .pc .badge{position:absolute; top:-7px; right:-7px; background:var(--malo); color:#fff; border-radius:9999px; min-width:22px; height:22px; font-size:11px; display:flex; align-items:center; justify-content:center; padding:0 5px; border:2px solid #fff;}
+  .pc.teacher{grid-column:span 2;}
+  .comp-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px;}
+  .comp{display:flex; align-items:center; gap:8px; border:1.5px solid var(--border); border-radius:6px; min-height:44px; padding:0 10px; font-size:14px; cursor:pointer;}
+  .comp input{width:18px; height:18px; flex:none; accent-color:var(--bueno);}
+  .comp:has(input:not(:checked)){border-style:dashed; background:#FAF7F1; color:var(--inkSoft);}
+  .cable-tipo{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:14px;}
+  .cable-tipo .estado-pick{flex:1 1 220px;}
+  .inc-list{display:flex; flex-direction:column; gap:8px; margin-top:8px;}
+  .inc{border:1px solid var(--border); border-left-width:1px; border-radius:8px; padding:10px 12px; background:#fff; display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap;}
+  .inc.abierta{background:#FFF8F6; border-color:#EBC3BC;}
+  .inc .inc-text{flex:1 1 220px; font-size:13.5px;}
+  .inc .inc-meta{font-size:12px; color:var(--inkSoft);}
+  .tag{display:inline-block; padding:2px 8px; border-radius:9999px; font-size:11.5px; font-weight:700;}
+  .tag.abierta{background:var(--maloSoft); color:var(--malo);} .tag.resuelta{background:var(--buenoSoft); color:var(--bueno);}
+  .sub-h{font-size:13px; color:var(--accent); margin:16px 0 6px; text-transform:uppercase; letter-spacing:.06em;}
+
+  /* TIC en aulas */
+  .chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:16px;}
+  .chip{background:var(--card); border:1px solid var(--border); color:var(--inkSoft); border-radius:9999px; padding:0 14px; min-height:40px; font-size:13px;}
+  .chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .aula-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px;}
+  .aula{background:var(--card); border:2px solid var(--border); border-radius:10px; padding:10px 12px; text-align:left; display:flex; flex-direction:column; gap:6px; min-height:96px; color:var(--ink);}
+  .aula h3{margin:0; font-size:1.05rem; color:var(--accent);}
+  .aula .mini{display:flex; flex-wrap:wrap; gap:4px; font-size:11.5px; font-weight:400;}
+  .aula .mini span{background:#F6EFE3; border-radius:4px; padding:1px 6px;}
+  .aula.vacia{border-style:dashed;} .aula.vacia .mini{color:var(--inkSoft);}
+  .aula.alerta{border-color:var(--malo);}
+  .add-row{display:flex; gap:6px; flex-wrap:wrap;}
+  .tic-item{border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-top:10px; background:#fff;}
+  .tic-item .tic-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;}
+  .tic-item .tic-head b{color:var(--accent);}
+  .tic-item .form-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px;}
+
+  /* Reporte para imprimir (A4) */
+  #printReport{display:none;}
+  @page{size:A4 landscape; margin:0;}
+  @media print{
+    body{background:#fff; padding:0; font-size:10.5pt;}
+    header,nav.tabs,main,footer,dialog{display:none !important;}
+    #printReport{display:block;}
+    .pr-head{display:flex; align-items:center; gap:12px; border-bottom:2px solid #6E1E2B; padding-bottom:8px;}
+    .pr-head img{width:56px; height:56px; object-fit:contain;}
+    .pr-head h1{margin:0; font-size:20pt; color:#6E1E2B; letter-spacing:.02em;}
+    .pr-head .pr-school{margin:0; font-size:12pt; font-weight:700; color:#5C0F1D;}
+    .pr-head img{width:64px !important; height:64px !important;}
+    .pr-head p{margin:2px 0 0; font-size:9.5pt; color:#444;}
+    #printReport h2{font-size:11.5pt; color:#6E1E2B; margin:14px 0 6px;}
+    #printReport table{font-size:8.5pt; width:100%; table-layout:fixed;}
+    #printReport th,#printReport td{white-space:normal; overflow-wrap:break-word; word-break:normal; hyphens:none;}
+    #printReport th,#printReport td{border:1px solid #999; padding:3px 5px;}
+    #printReport th{background:#eee !important; color:#000; text-transform:none; letter-spacing:0; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    #printReport tr{break-inside:avoid;}
+    /* Marco de página: espacio arriba/abajo repetido en cada hoja y márgenes laterales */
+    #printReport table.pr-page{border:none; table-layout:auto; font-size:inherit;}
+    #printReport table.pr-page > thead > tr > td, #printReport table.pr-page > tfoot > tr > td{border:none !important; padding:0 !important; background:none !important;}
+    #printReport table.pr-page > tbody > tr{break-inside:auto !important;}
+    #printReport table.pr-page > tbody > tr > td.pr-content{border:none !important; padding:0 12mm !important;}
+    #printReport .pr-space{height:10mm;}
+    #printReport table.compact{font-size:7.3pt;}
+    #printReport .sq{display:inline-block; width:9px; height:9px; margin-right:5px; vertical-align:-1px; border:1px solid rgba(0,0,0,.25); -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    #printReport .sq.B{background:#2F7D4C !important;} #printReport .sq.R{background:#C99A3B !important;} #printReport .sq.M{background:#B23A2E !important;}
+    #printReport table.compact th,#printReport table.compact td{padding:2px 3px;}
+    #printReport .group-row td{background:#f3e6da !important; color:#5C0F1D; font-weight:700; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .firmas{display:flex; justify-content:space-around; margin-top:60px; break-inside:avoid;}
+    .firmas div{width:40%; border-top:1px solid #000; text-align:center; padding-top:4px; font-size:9.5pt;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div class="header-left">
+      <div class="logo-badge"><img src="logo.png" alt="Logo de la institución educativa" /></div>
+      <div style="flex:1; min-width:0">
+        <p class="eyebrow">Control Patrimonial · Nivel Primaria · <span id="yearLabel"></span></p>
+        <h1 id="schoolTitle"></h1>
+        <p class="subtitle">Inventario de aula y Aula de Innovación Pedagógica (AIP)</p>
+      </div>
+    </div>
+    <div id="saveState" role="status" aria-live="polite"></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Secciones">
+  <button class="tab" role="tab" data-tab="sala" aria-selected="true">AIP</button>
+  <button class="tab" role="tab" data-tab="fallas" aria-selected="false">FALLAS <span id="tabFallas"></span></button>
+  <button class="tab" role="tab" data-tab="tic" aria-selected="false">TIC EN AULAS</button>
+  <button class="tab" role="tab" data-tab="inventario" aria-selected="false">INVENTARIO</button>
+  <button class="tab" role="tab" data-tab="resumen" aria-selected="false">RESUMEN</button>
+  <button class="tab" role="tab" data-tab="red" aria-selected="false">RED DE AIP</button>
+  <button class="tab" role="tab" data-tab="reporte" aria-selected="false">REPORTE Y RESPALDO</button>
+</nav>
+
+<main>
+  <!-- INVENTARIO -->
+  <!-- SALA DE CÓMPUTO -->
+  <section class="panel active" id="panel-sala" role="tabpanel">
+    <div class="stats-grid">
+      <div class="stat-card"><p class="stat-value" id="labOk" style="color:var(--bueno)">0</p><p class="stat-label">PC Operativo</p></div>
+      <div class="stat-card"><p class="stat-value" id="labFalla" style="color:var(--regular)">0</p><p class="stat-label">PC con falla</p></div>
+      <div class="stat-card"><p class="stat-value" id="labMal" style="color:var(--malo)">0</p><p class="stat-label">PC Inoperativo</p></div>
+      <div class="stat-card"><p class="stat-value" id="labInc" style="color:var(--accent)">0</p><p class="stat-label">Fallas pendientes</p></div>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" id="newIncBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Reportar falla</button>
+      <span class="muted">Toca una PC para ver su ficha, sus componentes y sus fallas.</span>
+    </div>
+    <div class="lab-legend">
+      <span><span class="dot" style="background:var(--bueno)"></span>Operativo</span>
+      <span><span class="dot" style="background:#C99A3B"></span>Con falla</span>
+      <span><span class="dot" style="background:var(--malo)"></span>Inoperativo</span>
+      <span><span class="dot" style="background:var(--malo);border-radius:9999px"></span>N° = fallas pendientes</span>
+    </div>
+    <div class="pc-grid" id="pcGrid"></div>
+  </section>
+
+  <!-- FALLAS -->
+  <section class="panel" id="panel-fallas" role="tabpanel">
+    <div class="toolbar">
+      <select id="incFiltro" aria-label="Filtrar fallas"><option value="abierta">Pendientes</option><option value="resuelta">Resueltas</option><option value="">Todas</option></select>
+      <button class="btn primary" id="newIncBtn2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Reportar falla</button>
+    </div>
+    <div class="inc-list" id="incList"></div>
+  </section>
+
+  <!-- TIC EN AULAS -->
+  <section class="panel" id="panel-tic" role="tabpanel">
+    <div class="stats-grid">
+      <div class="stat-card"><p class="stat-value" id="ticTotal" style="color:var(--accent)">0</p><p class="stat-label">Equipos TIC en aulas</p></div>
+      <div class="stat-card"><p class="stat-value" id="ticB" style="color:var(--bueno)">0</p><p class="stat-label">En buen estado</p></div>
+      <div class="stat-card"><p class="stat-value" id="ticR" style="color:var(--regular)">0</p><p class="stat-label">En estado regular</p></div>
+      <div class="stat-card"><p class="stat-value" id="ticM" style="color:var(--malo)">0</p><p class="stat-label">En mal estado</p></div>
+    </div>
+    <div class="table-box" style="margin-top:14px">
+      <table><thead><tr><th>Equipo</th><th class="num">Total</th><th class="num">Bueno</th><th class="num">Regular</th><th class="num">Malo</th></tr></thead><tbody id="ticResumen"></tbody></table>
+    </div>
+    <div class="chips" role="group" aria-label="Filtrar por grado" id="gradoChips"></div>
+    <p class="result-count" id="ticAulasInfo"></p>
+    <div class="aula-grid" id="aulaGrid"></div>
+  </section>
+
+  <section class="panel" id="panel-inventario" role="tabpanel">
+    <div class="stats-grid">
+      <div class="stat-card"><p class="stat-value" id="statTotal" style="color:var(--accent)">0</p><p class="stat-label">Bienes registrados</p></div>
+      <div class="stat-card"><p class="stat-value" id="statB" style="color:var(--bueno)">0</p><p class="stat-label">En buen estado</p></div>
+      <div class="stat-card"><p class="stat-value" id="statR" style="color:var(--regular)">0</p><p class="stat-label">En estado regular</p></div>
+      <div class="stat-card"><p class="stat-value" id="statM" style="color:var(--malo)">0</p><p class="stat-label">En mal estado</p></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--inkSoft);stroke-width:2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="searchInput" type="search" placeholder="Buscar por nombre, código, serie, marca…" aria-label="Buscar bienes" />
+      </div>
+      <select id="fCategoria" aria-label="Filtrar por categoría"></select>
+      <select id="fUbicacion" aria-label="Filtrar por ubicación"></select>
+      <select id="fEstado" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option><option value="B">Bueno</option><option value="R">Regular</option><option value="M">Malo</option>
+      </select>
+      <button class="btn" id="kitBtn">Agregar kit de proyector portátil</button>
+      <button class="btn primary" id="addBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar bien</button>
+    </div>
+    <p class="result-count" id="resultCount"></p>
+    <div class="table-box">
+      <table id="bienesTable">
+        <thead><tr>
+          <th>N°</th><th>Bien</th><th>Ubicación</th><th class="num">Cant.</th><th>Estado</th><th>Marca / Modelo</th><th>Cód. patrimonial</th><th>N° de serie</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="bienesBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- RESUMEN -->
+  <section class="panel" id="panel-resumen" role="tabpanel">
+    <div class="stats-grid xo-grid" id="equiposCards" style="margin-top:20px"></div>
+    <div class="stats-grid xo-grid" id="xoCards"></div>
+    <p class="section-label">Resumen de equipos · AIP + aulas + stock</p>
+    <div class="table-box">
+      <table id="equiposTable">
+        <thead id="equiposHead"></thead>
+        <tbody id="equiposBody"></tbody>
+      </table>
+    </div>
+    <p class="resumen-note" id="equiposNote"></p>
+    <div class="two-col">
+      <div>
+        <p class="section-label">Resumen por categoría (registro de inventario)</p>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>Código</th><th>Categoría</th><th class="num">B</th><th class="num">R</th><th class="num">M</th><th class="num">Total</th><th>Estado</th></tr></thead>
+            <tbody id="resumenBody"></tbody>
+            <tfoot id="resumenFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+      <div>
+        <p class="section-label">Por ubicación</p>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>Ubicación</th><th class="num">B</th><th class="num">R</th><th class="num">M</th><th class="num">Total</th></tr></thead>
+            <tbody id="ubicBody"></tbody>
+          </table>
+        </div>
+        <p class="section-label">Atención</p>
+        <div class="card" id="alertas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RED -->
+  <section class="panel" id="panel-red" role="tabpanel">
+    <div class="two-col">
+      <div class="card">
+        <p class="section-label" style="margin-top:0">Configuración de red y filtrado</p>
+        <div class="form-grid" id="redForm"></div>
+        <div id="pcCheck"></div>
+      </div>
+      <div class="card">
+        <p class="section-label" style="margin-top:0">Cómo funciona el filtro</p>
+        <div class="flow">
+          <div class="node"><b id="flowPC">39 PC del AIP</b>Reciben DNS automático</div>
+          <div class="down" aria-hidden="true">↓</div>
+          <div class="node"><b id="flowRouter">Router Movistar</b>Puerta <span id="flowGw">192.168.1.1</span></div>
+          <div class="down" aria-hidden="true">↓</div>
+          <div class="node"><b>DNS configurados</b><span id="flowDns">1.1.1.3 y 1.0.0.3</span></div>
+          <div class="down" aria-hidden="true">↓</div>
+          <div class="node dark"><b id="flowFiltro">Cloudflare for Families</b>Revisa cada página</div>
+          <div class="down" aria-hidden="true">↓</div>
+          <div class="flow-row">
+            <div class="node no"><b>Adulta: bloqueada</b>Responde 0.0.0.0</div>
+            <div class="node ok"><b>No adulta: permitida</b>Responde la IP real</div>
+          </div>
+          <p class="muted" style="text-align:center; margin-top:12px"><b id="flowFreeze">Deep Freeze</b>: los cambios en las PC se borran al reiniciar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORTE Y RESPALDO -->
+  <section class="panel" id="panel-reporte" role="tabpanel">
+    <p class="section-label">Datos para el reporte</p>
+    <div class="card"><div class="form-grid" id="firmaForm"></div></div>
+    <p class="section-label">Herramientas</p>
+    <div class="tools-grid">
+      <div class="card"><h3>Imprimir o guardar PDF</h3><p>Reporte A4 con todos los bienes, el resumen por categoría y espacio para firmas.</p><button class="btn primary" id="printBtn">Imprimir reporte</button></div>
+      <div class="card"><h3>Descargar Excel</h3><p>INVENTARIO_AIP_PRIMARIA en Excel con el logo, el nombre del colegio, el resumen de equipos y el detalle en hojas separadas.</p><button class="btn primary" id="excelBtn">Descargar Excel</button></div>
+      <div class="card"><h3>Copia de seguridad</h3><p>Los datos solo viven en este dispositivo. Descarga una copia y guárdala en tu USB o Drive.</p><button class="btn" id="backupBtn">Descargar copia</button></div>
+      <div class="card"><h3>Restaurar copia</h3><p>Carga una copia descargada antes (archivo .json). Reemplaza los datos actuales.</p><label class="btn" for="restoreInput">Elegir archivo</label><input type="file" id="restoreInput" accept=".json,application/json" hidden /></div>
+      <div class="card"><h3>Borrar todo</h3><p>Elimina los bienes, las fichas de PC y las fallas de este dispositivo. Descarga una copia antes.</p><button class="btn danger" id="clearBtn">Borrar inventario</button></div>
+    </div>
+  </section>
+</main>
+
+<footer>Los datos se guardan automáticamente en este dispositivo. Descarga una copia de seguridad con frecuencia.</footer>
+
+<!-- Confirmaciones propias de la app (no dependen del celular) -->
+<dialog id="askDialog" aria-labelledby="askMsg" style="width:min(420px,92vw)">
+  <div class="dlg-body" style="padding:20px 18px 8px">
+    <p id="askMsg" style="margin:0 0 12px; font-size:15px; line-height:1.5"></p>
+    <div class="field" id="askInputWrap" hidden><label for="askInput" id="askInputLabel">Detalle</label><textarea id="askInput"></textarea></div>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" id="askNo">Cancelar</button><button type="button" class="btn primary" id="askYes">Sí</button></div>
+</dialog>
+
+<!-- Aula TIC -->
+<dialog id="aulaDialog" aria-labelledby="aulaTitle">
+  <div class="dlg-head"><h2 id="aulaTitle">Aula</h2><button type="button" class="icon-btn" data-close="aulaDialog" aria-label="Cerrar">×</button></div>
+  <div class="dlg-body">
+    <p class="muted" style="margin:0 0 8px">Toca un botón para agregar un equipo. Todo se guarda solo mientras escribes.</p>
+    <div class="add-row" id="ticAddRow"></div>
+    <div id="ticItems"></div>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn primary" data-close="aulaDialog">Listo</button></div>
+</dialog>
+
+<!-- Ficha de PC -->
+<dialog id="pcDialog" aria-labelledby="pcTitle">
+  <form id="pcForm" method="dialog">
+    <div class="dlg-head"><h2 id="pcTitle">PC</h2><button type="button" class="icon-btn" data-close="pcDialog" aria-label="Cerrar">×</button></div>
+    <div class="dlg-body">
+      <div class="field wide"><span style="font-size:12px;color:var(--inkSoft)">Estado de la PC</span>
+        <div class="estado-pick" role="radiogroup" aria-label="Estado de la PC">
+          <label><input type="radio" name="pEstado" value="ok" /> Operativo</label>
+          <label><input type="radio" name="pEstado" value="falla" /> Con falla</label>
+          <label><input type="radio" name="pEstado" value="mal" /> Inoperativo</label>
+        </div>
+      </div>
+      <div class="field wide" style="margin-top:12px"><label for="pColor">Color de la PC (se aplica a todas sus piezas)</label><input id="pColor" placeholder="Ej.: Negro" /></div>
+      <p class="sub-h">Componentes que tiene esta PC</p>
+      <p class="muted" style="margin:0 0 8px">Marca lo que la PC tiene. Si algo se malogra, usa «Reportar falla».</p>
+      <div class="comp-grid" id="compGrid"></div>
+      <div class="cable-tipo" id="cableTipoWrap"><span style="font-size:12px;color:var(--inkSoft)">Tipo de cable de video:</span>
+        <div class="estado-pick" role="radiogroup" aria-label="Tipo de cable de video">
+          <label><input type="radio" name="pCable" value="HDMI" /> HDMI</label>
+          <label><input type="radio" name="pCable" value="VGA" /> VGA</label>
+        </div>
+      </div>
+      <div data-sec="cpu">
+      <p class="sub-h">CPU</p>
+      <div class="form-grid">
+        <div class="field"><label for="pMarca">Marca del CPU</label><input id="pMarca" /></div>
+        <div class="field"><label for="pModelo">Modelo del CPU</label><input id="pModelo" /></div>
+        <div class="field"><label for="pCodigo">Código patrimonial del CPU</label><div class="inline"><input id="pCodigo" /><button type="button" class="sn-btn" data-sn="pCodigo">S/N</button></div></div>
+        <div class="field"><label for="pSerie">N° de serie del CPU</label><div class="inline"><input id="pSerie" /><button type="button" class="sn-btn" data-sn="pSerie">S/N</button></div></div>
+      </div>
+      </div>
+      <div data-sec="monitor">
+      <p class="sub-h">Monitor</p>
+      <div class="form-grid">
+        <div class="field"><label for="pMarcaMon">Marca del monitor</label><input id="pMarcaMon" /></div>
+        <div class="field"><label for="pModeloMon">Modelo del monitor</label><input id="pModeloMon" /></div>
+        <div class="field"><label for="pCodMon">Código patrimonial del monitor</label><div class="inline"><input id="pCodMon" /><button type="button" class="sn-btn" data-sn="pCodMon">S/N</button></div></div>
+        <div class="field"><label for="pSerieMon">N° de serie del monitor</label><div class="inline"><input id="pSerieMon" /><button type="button" class="sn-btn" data-sn="pSerieMon">S/N</button></div></div>
+      </div>
+      </div>
+      <div data-sec="teclado">
+      <p class="sub-h">Teclado</p>
+      <div class="form-grid">
+        <div class="field"><label for="pMarcaTec">Marca del teclado</label><input id="pMarcaTec" /></div>
+        <div class="field"><label for="pModeloTec">Modelo del teclado</label><input id="pModeloTec" /></div>
+      </div>
+      </div>
+      <div data-sec="mouse">
+      <p class="sub-h">Mouse</p>
+      <div class="form-grid">
+        <div class="field"><label for="pMarcaMou">Marca del mouse</label><input id="pMarcaMou" /></div>
+        <div class="field"><label for="pModeloMou">Modelo del mouse</label><input id="pModeloMou" /></div>
+      </div>
+      </div>
+      <div class="field wide" style="margin-top:14px"><label for="pObs">Observaciones</label><textarea id="pObs"></textarea></div>
+      <p class="sub-h">Fallas de esta PC</p>
+      <div class="inc-list" id="pcIncList"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="pcNewInc">Reportar falla</button>
+      <button type="submit" class="btn primary">Guardar ficha</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Reportar falla -->
+<dialog id="incDialog" aria-labelledby="incTitle">
+  <form id="incForm" method="dialog">
+    <div class="dlg-head"><h2 id="incTitle">Reportar falla</h2><button type="button" class="icon-btn" data-close="incDialog" aria-label="Cerrar">×</button></div>
+    <div class="dlg-body">
+      <div class="form-grid">
+        <div class="field"><label for="iEquipo">Equipo *</label><select id="iEquipo" required></select></div>
+        <div class="field"><label for="iFecha">Fecha *</label><input id="iFecha" type="date" required /></div>
+        <div class="field"><label for="iComp">Parte afectada</label><select id="iComp"></select></div>
+        <div class="field"><label for="iGrave">¿La PC se puede usar?</label><select id="iGrave"><option value="falla">Sí, con falla</option><option value="mal">No, quedó inoperativo</option></select></div>
+        <div class="field wide"><label for="iDesc">¿Qué pasó? *</label><textarea id="iDesc" required placeholder="Ej.: El mouse no responde; no enciende; pantalla en negro…"></textarea></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close="incDialog">Cancelar</button>
+      <button type="submit" class="btn primary">Guardar falla</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Formulario de bien -->
+<dialog id="bienDialog" aria-labelledby="dlgTitle">
+  <form id="bienForm" method="dialog">
+    <div class="dlg-head"><h2 id="dlgTitle">Agregar bien</h2><button type="button" class="icon-btn" id="dlgClose" aria-label="Cerrar">×</button></div>
+    <div class="dlg-body">
+      <div class="form-grid">
+        <div class="field"><label for="bCategoria">Categoría *</label><select id="bCategoria" required></select></div>
+        <div class="field"><label for="bDenominacion">Denominación / descripción *</label><input id="bDenominacion" list="dlDenominacion" required placeholder="Ej.: Computadora de escritorio" /></div>
+        <div class="field"><label for="bUbicacion">Ubicación *</label><input id="bUbicacion" list="dlUbicacion" required placeholder="Ej.: AIP" /></div>
+        <div class="field"><label for="bCantidad">Cantidad *</label><input id="bCantidad" type="number" min="1" step="1" value="1" required /></div>
+        <div class="field wide"><span style="font-size:12px;color:var(--inkSoft)">Estado de conservación *</span>
+          <div class="estado-pick" role="radiogroup" aria-label="Estado">
+            <label><input type="radio" name="bEstado" value="B" checked /> Bueno</label>
+            <label><input type="radio" name="bEstado" value="R" /> Regular</label>
+            <label><input type="radio" name="bEstado" value="M" /> Malo</label>
+          </div>
+        </div>
+        <div class="field"><label for="bMarca">Marca</label><input id="bMarca" list="dlMarca" /></div>
+        <div class="field"><label for="bModelo">Modelo</label><input id="bModelo" /></div>
+        <div class="field"><label for="bColor">Color</label><input id="bColor" /></div>
+        <div class="field"><label for="bCodigo">Código patrimonial</label><div class="inline"><input id="bCodigo" /><button type="button" class="sn-btn" data-sn="bCodigo" title="Sin número">S/N</button></div><span class="warn-text" id="codigoWarn"></span></div>
+        <div class="field"><label for="bSerie">N° de serie</label><div class="inline"><input id="bSerie" /><button type="button" class="sn-btn" data-sn="bSerie" title="Sin número">S/N</button></div></div>
+        <div class="field wide"><label for="bObs">Observaciones</label><textarea id="bObs" placeholder="Fallas, faltantes…"></textarea></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="dlgCancel">Cancelar</button>
+      <button type="button" class="btn" id="dlgSaveAnother">Guardar y agregar otro</button>
+      <button type="submit" class="btn primary" id="dlgSave">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="dlDenominacion"></datalist>
+<datalist id="dlUbicacion"></datalist>
+<datalist id="dlMarca"></datalist>
+
+<div id="printReport"></div>
+
+<script>
+const STORAGE_KEY = 'inventario-v2';
+const OLD_STORAGE_KEY = 'inventario-data';
+const DEFAULT_SCHOOL_NAME = 'I.E. N° 0162 San José Obrero';
+const BASE_UBICACIONES = ['Aula', 'AIP', 'Stock', 'Dirección', 'Almacén'];
+const normU = u => String(u||'').trim().toLowerCase();
+const esAip = u => normU(u)==='aip';
+const esStock = u => ['stock','almacén','almacen'].includes(normU(u));
+const ESTADOS = { B:'Bueno', R:'Regular', M:'Malo' };
+
+const CATEGORIES = [
+  { id:'computadoras', name:'Computadoras', oculto:true }, // ya no se usa: el monitor representa a la computadora
+  { id:'cpu', name:'CPU' },
+  { id:'monitor', name:'Monitor' },
+  { id:'teclado', name:'Teclado' },
+  { id:'mouse', name:'Mouse' },
+  { id:'laptop', name:'Laptop' },
+  { id:'laptop_xo', name:'Laptop XO' },
+  { id:'cargador_xo', name:'Cargador XO' },
+  { id:'proyector', name:'Proyector' },
+  { id:'proyector_portatil', name:'Proyector Portátil (kit)' },
+  { id:'control', name:'Control remoto' },
+  { id:'impresora', name:'Impresora' },
+  { id:'parlante', name:'Parlante' },
+  { id:'router', name:'Router / Módem' },
+  { id:'switch', name:'Switch / Red' },
+  { id:'linea_internet', name:'Línea de Internet' },
+  { id:'cable_vga', name:'Cable VGA' },
+  { id:'cable_hdmi', name:'Cable HDMI' },
+  { id:'cable_poder', name:'Cable Poder' },
+  { id:'cable_extension', name:'Cable Extensión' },
+  { id:'cable_auxiliar', name:'Cable Auxiliar' },
+  { id:'ventilador', name:'Ventilador' },
+  { id:'sillas', name:'Sillas' },
+  { id:'mesas', name:'Mesas' },
+  { id:'escritorio', name:'Escritorio' },
+  { id:'armario', name:'Armario' },
+  { id:'puerta', name:'Puerta' },
+  { id:'tacho', name:'Tacho de basura' },
+  { id:'podio', name:'Podio' },
+  { id:'servidor', name:'Servidor', code:32 },
+  { id:'rack', name:'Gabinete o rack de comunicaciones', code:33 },
+  { id:'robotica', name:'Kits de robótica', code:34 },
+  { id:'estabilizador', name:'Estabilizador', code:31 },
+  { id:'otro', name:'Otro', code:30 },
+];
+/* Código PAT correlativo: PAT-001, PAT-002… en el orden de la lista de categorías (sin las ocultas); «Otro» siempre al final. */
+const catCode = id => { const lista = CATEGORIES.filter(c=>!c.oculto && c.id!=='otro').concat(CATEGORIES.filter(c=>c.id==='otro')); const i = lista.findIndex(c=>c.id===id); return i<0 ? '—' : 'PAT-' + String(i+1).padStart(3,'0'); };
+const catName = id => (CATEGORIES.find(c=>c.id===id)||{name:'Otro'}).name;
+
+const RED_FIELDS = [
+  ['proveedor','Proveedor de internet','Movistar'],
+  ['router','Router','Router Movistar'],
+  ['redLocal','Red local','192.168.1.x'],
+  ['gateway','Puerta de enlace','192.168.1.1'],
+  ['dns1','DNS primario','1.1.1.3'],
+  ['dns2','DNS secundario','1.0.0.3'],
+  ['filtro','Servicio de filtrado','Cloudflare for Families'],
+  ['pcAip','N° de PC de alumnos','36'],
+  ['congelador','Protección de las PC','Deep Freeze'],
+  ['obsRed','Observaciones de red',''],
+];
+const FIRMA_FIELDS = [
+  ['schoolName','Nombre de la institución educativa',''],
+  ['responsable','Responsable del AIP',''],
+  ['director','Director(a)',''],
+  ['periodo','Periodo del inventario', String(new Date().getFullYear())],
+];
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const dash = s => (String(s ?? '').trim() ? esc(s) : '—'); // celda sin dato → guion
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+
+function defaults(obj){ const o={}; obj.forEach(([k,,d])=>o[k]=d); return o; }
+const GRADOS = ['1°','2°','3°','4°','5°','6°'];
+const SECCIONES = ['A','B','C','D','E'];
+const AULAS = GRADOS.flatMap(g=>SECCIONES.map(sec=>g+' '+sec));
+const TIC_TIPOS = ['Monitor','CPU','Proyector','Control','Router'];
+function cleanTic(t){ return { id: typeof t.id==='string'?t.id:uid(), tipo: t.tipo==='PC' ? 'Monitor' : TIC_TIPOS.includes(t.tipo)?t.tipo:'Monitor', estado:['B','R','M'].includes(t.estado)?t.estado:'B',
+  marca:String(t.marca||''), modelo:String(t.modelo||''), color:String(t.color||''), codigo:String(t.codigo||''), serie:String(t.serie||''), obs:String(t.obs||'') }; }
+const COMPONENTES = [['cpu','CPU'],['monitor','Monitor'],['teclado','Teclado'],['mouse','Mouse'],['audio','Audífonos'],['internet','Internet'],['cablePoder','Cable poder'],['cableVideo','Cable de video']];
+const PC_ESPECIALES = [0,-1,-2]; // PC Docente 1, PC Docente 2, PC Proyector
+const PC_ESTADOS = { ok:'Operativo', falla:'Con falla', mal:'Inoperativo' };
+let state = { v:3, schoolName: DEFAULT_SCHOOL_NAME, records: [], pcs: [], incidencias: [], tic: {}, red: defaults(RED_FIELDS), firmas: defaults(FIRMA_FIELDS) };
+
+function cleanPc(p, n){
+  // comps[k] = true significa que la PC TIENE ese componente.
+  const old = (p && p.comps) || {};
+  const comps = {}; COMPONENTES.forEach(([k])=>{
+    let v = old[k];
+    if(v===undefined && (k==='cablePoder' || k==='cableVideo')) v = old.cables; // versión anterior: una sola casilla "Cables"
+    comps[k] = v!==false;
+  });
+  return { n, estado: ['ok','falla','mal'].includes(p&&p.estado) ? p.estado : 'ok', comps,
+    tipoCable: ['HDMI','VGA'].includes(p&&p.tipoCable) ? p.tipoCable : '',
+    marca:String(p&&p.marca||''), modelo:String(p&&p.modelo||''), codigo:String(p&&p.codigo||''), serie:String(p&&p.serie||''), codMon:String(p&&p.codMon||''), marcaMon:String(p&&p.marcaMon||''), modeloMon:String(p&&p.modeloMon||''), color:String(p&&(p.color||p.colorMon)||''), marcaTec:String(p&&p.marcaTec||''), modeloTec:String(p&&p.modeloTec||''), marcaMou:String(p&&p.marcaMou||''), modeloMou:String(p&&p.modeloMou||''), serieMon:String(p&&p.serieMon||''),
+    ip:String(p&&p.ip||''), mant:String(p&&p.mant||''), obs:String(p&&p.obs||'') };
+}
+function cleanInc(i){
+  return { id: typeof i.id==='string'?i.id:uid(), equipo:String(i.equipo||''), fecha:String(i.fecha||'').slice(0,10), comp:String(i.comp||''),
+    descripcion:String(i.descripcion||''), estado: i.estado==='resuelta'?'resuelta':'abierta', solucion:String(i.solucion||''), fechaSolucion:String(i.fechaSolucion||'') };
+}
+function pcCount(){ return Math.min(80, Math.max(1, parseInt(state.red.pcAip,10) || 36)); }
+function pcLabel(n){ return n===0 ? 'PC Docente 1' : n===-1 ? 'PC Docente 2' : n===-2 ? 'PC Proyector' : 'PC-' + String(n).padStart(2,'0'); }
+const pcOrder = n => n<=0 ? n*-1 - 10 : n;
+function ensurePcs(){
+  const byN = {}; state.pcs.forEach(p=>byN[p.n]=p);
+  PC_ESPECIALES.forEach(n=>{ if(!byN[n]) state.pcs.push(cleanPc(null,n)); });
+  for(let n=1; n<=pcCount(); n++) if(!byN[n]) state.pcs.push(cleanPc(null,n));
+  state.pcs.sort((a,b)=>pcOrder(a.n)-pcOrder(b.n));
+}
+function visiblePcs(){ return state.pcs.filter(p=>p.n>=-2 && p.n<=pcCount()); }
+function openIncs(equipo){ return state.incidencias.filter(i=>i.estado==='abierta' && (equipo===undefined || i.equipo===equipo)); }
+const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmtDate = s => s ? s.split('-').reverse().join('/') : '';
+
+/* Si la marca y el modelo se escribieron juntos en "Marca" (ej.: "HP / ProDesk 400" o "HP ProDesk 400"),
+   se separan como en el formulario de INVENTARIO. Solo actúa cuando el modelo está vacío. */
+const MARCAS = ['hp','hewlett packard','lenovo','dell','lg','samsung','acer','asus','aoc','advance','halion','epson','viewsonic','benq','philips','compaq','toshiba','sony','xerox',
+  'canon','brother','logitech','genius','teros','micronics','cyberpower','forza','tp-link','tplink','cisco','huawei','mikrotik','intel','positivo','olidata','teknoz','microsoft',
+  'apple','haier','xtech','klip xtreme','vastec','imaco','miray','sharp','panasonic','optoma','hisense','xiaomi','d-link','ubiquiti','zte','janus','cdp','apc','ricoh','kyocera'];
+function splitMarca(marca, modelo){
+  marca = String(marca||'').trim(); modelo = String(modelo||'').trim();
+  if(!marca || modelo) return [marca, modelo];
+  const sep = marca.match(/^(.+?)\s*(?:\/|\s-\s|\|)\s*(.+)$/);
+  if(sep) return [sep[1].trim(), sep[2].trim()];
+  const low = marca.toLowerCase();
+  const m = MARCAS.filter(b=>low.startsWith(b+' ')).sort((a,b)=>b.length-a.length)[0];
+  if(m) return [marca.slice(0,m.length), marca.slice(m.length).trim()];
+  return [marca, modelo];
+}
+function separarMarcas(){
+  state.records.forEach(r=>{ [r.marca, r.modelo] = splitMarca(r.marca, r.modelo); });
+  state.pcs.forEach(p=>{ [p.marca, p.modelo] = splitMarca(p.marca, p.modelo); [p.marcaMon, p.modeloMon] = splitMarca(p.marcaMon, p.modeloMon); [p.marcaTec, p.modeloTec] = splitMarca(p.marcaTec, p.modeloTec); [p.marcaMou, p.modeloMou] = splitMarca(p.marcaMou, p.modeloMou); });
+  Object.values(state.tic).forEach(l=>l.forEach(t=>{ [t.marca, t.modelo] = splitMarca(t.marca, t.modelo); }));
+}
+function cleanRecord(r){
+  return {
+    id: typeof r.id==='string' ? r.id : uid(),
+    categoria: CATEGORIES.some(c=>c.id===r.categoria) ? r.categoria : 'otro',
+    denominacion: String(r.denominacion||''), ubicacion: String(r.ubicacion||''),
+    cantidad: Math.max(1, Math.floor(Number(r.cantidad)||1)),
+    estado: ['B','R','M'].includes(r.estado) ? r.estado : 'B',
+    marca: String(r.marca||''), modelo: String(r.modelo||''), color: String(r.color||''),
+    codigoPatrimonial: String(r.codigoPatrimonial||''), serie: String(r.serie||''),
+    ip: String(r.ip||''), observaciones: String(r.observaciones||''),
+    actualizado: typeof r.actualizado==='string' ? r.actualizado : new Date().toISOString(),
+  };
+}
+
+/* Convierte los datos de la versión anterior (conteos B/R/M por categoría) en registros. */
+function migrateOld(old){
+  const recs = [];
+  const KITS = { proyector_portatil:{ unidad:'Proyector', cable_hdmi:'Cable HDMI', cable_vga:'Cable VGA', parlante:'Parlante', cable_poder:'Cable poder' } };
+  const LOCS = { aula:'Aula', aip:'AIP' };
+  const push = (catId, denom, ubic, e) => {
+    if(!e || typeof e!=='object') return;
+    [['bueno','B'],['regular','R'],['malo','M']].forEach(([k,est])=>{
+      const n = Number(e[k])||0;
+      if(n>0) recs.push(cleanRecord({ categoria:catId, denominacion:denom, ubicacion:ubic, cantidad:n, estado:est,
+        marca:e.marca, color:e.color, codigoPatrimonial:e.codigoPatrimonial, serie:e.numeroSerie }));
+    });
+  };
+  Object.entries(old.items||{}).forEach(([catId, data])=>{
+    const name = catName(catId);
+    if(catId==='computadoras' || catId==='proyector'){ Object.entries(LOCS).forEach(([k,l])=>push(catId, name, l, data[k])); }
+    else if(KITS[catId]){ Object.entries(KITS[catId]).forEach(([k,l])=>push(catId, 'Proyector portátil – '+l, 'AIP', data[k])); }
+    else push(catId, name, 'AIP', data);
+  });
+  return recs;
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ applyLoaded(JSON.parse(raw)); return; }
+    const oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
+    if(oldRaw){
+      const old = JSON.parse(oldRaw);
+      state.schoolName = old.schoolName || DEFAULT_SCHOOL_NAME;
+      state.records = migrateOld(old);
+      persist(true);
+    }
+  }catch(e){ /* datos dañados: se usan valores por defecto */ }
+}
+function applyLoaded(p){
+  state.schoolName = typeof p.schoolName==='string' && p.schoolName ? p.schoolName : DEFAULT_SCHOOL_NAME;
+  state.records = Array.isArray(p.records) ? p.records.map(cleanRecord) : [];
+  state.red = { ...defaults(RED_FIELDS), ...(p.red||{}) };
+  state.firmas = { ...defaults(FIRMA_FIELDS), ...(p.firmas||{}) };
+  state.pcs = Array.isArray(p.pcs) ? p.pcs.filter(x=>x && Number.isInteger(x.n)).map(x=>cleanPc(x,x.n)) : [];
+  state.incidencias = Array.isArray(p.incidencias) ? p.incidencias.map(cleanInc) : [];
+  state.tic = {};
+  if(p.tic && typeof p.tic==='object') AULAS.forEach(a=>{ if(Array.isArray(p.tic[a])) state.tic[a] = p.tic[a].map(cleanTic); });
+  // Ajustes de esta versión
+  state.records.forEach(r=>{ if(r.categoria==='tacho' && r.denominacion.trim()==='Tacho') r.denominacion='Tacho de basura';
+    if(r.categoria==='cable_extension') r.denominacion = r.denominacion.replace(/^Cable de Extensión$/,'Cable Extensión').replace(/– Cable de extensión$/,'– Cable extensión'); });
+  state.incidencias.forEach(i=>{ if(i.equipo==='PC Docente') i.equipo='PC Docente 1'; if(/^cable de poder$/i.test(i.comp)) i.comp='Cable poder'; });
+  state.records.forEach(r=>{ r.denominacion = r.denominacion.replace(/cable de poder/gi,'Cable poder'); });
+  separarMarcas();
+  // "Computadoras" ya no se usa: lo registrado así pasa a "Monitor" (monitor y computadora son uno solo)
+  state.records.forEach(r=>{ if(r.categoria==='computadoras'){ r.categoria='monitor'; if(/^computadoras?$/i.test(r.denominacion.trim())) r.denominacion='Monitor'; } });
+  if(!(Number(p.v)>=3)) state.red.pcAip = '36'; // 36 PC de alumnos + 2 docentes + 1 proyector
+}
+
+let saveTimer=null;
+function persist(silent){
+  const el = $('saveState');
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if(!silent){ el.textContent='✓ Guardado'; el.classList.remove('error'); clearTimeout(saveTimer); saveTimer=setTimeout(()=>el.textContent='',1400); }
+  }catch(e){ el.textContent='⚠ No se pudo guardar'; el.classList.add('error'); }
+}
+
+/* ---------- Cálculos ---------- */
+function totals(recs){
+  const t={B:0,R:0,M:0,total:0};
+  recs.forEach(r=>{ t[r.estado]+=r.cantidad; t.total+=r.cantidad; });
+  return t;
+}
+function ubicaciones(){
+  const set = new Set(BASE_UBICACIONES);
+  state.records.forEach(r=>{ if(r.ubicacion) set.add(r.ubicacion); });
+  return [...set];
+}
+
+/* ---------- Inventario ---------- */
+function filtered(){
+  const q = $('searchInput').value.trim().toLowerCase();
+  const fc = $('fCategoria').value, fu = $('fUbicacion').value, fe = $('fEstado').value;
+  return state.records.filter(r=>{
+    if(fc && r.categoria!==fc) return false;
+    if(fu && r.ubicacion!==fu) return false;
+    if(fe && r.estado!==fe) return false;
+    if(!q) return true;
+    return [catName(r.categoria), r.denominacion, r.ubicacion, r.marca, r.modelo, r.color, r.codigoPatrimonial, r.serie, r.ip, r.observaciones]
+      .some(v=>String(v).toLowerCase().includes(q));
+  });
+}
+function sortRecords(recs){
+  const order = id => CATEGORIES.findIndex(c=>c.id===id);
+  return [...recs].sort((a,b)=> order(a.categoria)-order(b.categoria) || a.ubicacion.localeCompare(b.ubicacion) || a.denominacion.localeCompare(b.denominacion));
+}
+
+function renderInventario(){
+  const t = totals(state.records);
+  $('statTotal').textContent=t.total; $('statB').textContent=t.B; $('statR').textContent=t.R; $('statM').textContent=t.M;
+  const recs = sortRecords(filtered());
+  const ft = totals(recs);
+  $('resultCount').textContent = recs.length===state.records.length
+    ? `${state.records.length} registro(s) · ${t.total} bien(es) en total`
+    : `Mostrando ${recs.length} de ${state.records.length} registro(s) · ${ft.total} bien(es)`;
+  const body = $('bienesBody');
+  if(!state.records.length){
+    body.innerHTML = `<tr><td colspan="9" class="empty">Aún no hay bienes registrados.<br><br><button class="btn primary" data-act="add">Registrar el primer bien</button></td></tr>`;
+    return;
+  }
+  if(!recs.length){ body.innerHTML = `<tr><td colspan="9" class="empty">Ningún bien coincide con la búsqueda o los filtros.</td></tr>`; return; }
+  body.innerHTML = recs.map((r,i)=>`
+    <tr>
+      <td data-label="N°">${i+1}</td>
+      <td data-label="Bien"><div><b>${esc(r.denominacion)}</b><br><span class="muted">${esc(catCode(r.categoria))} · ${esc(catName(r.categoria))}${r.color?' · '+esc(r.color):''}</span>${r.observaciones?`<br><span class="muted">${esc(r.observaciones)}</span>`:''}</div></td>
+      <td data-label="Ubicación">${esc(r.ubicacion)}</td>
+      <td data-label="Cantidad" class="num">${r.cantidad}</td>
+      <td data-label="Estado"><span class="estado ${r.estado}">${ESTADOS[r.estado]}</span></td>
+      <td data-label="Marca / Modelo">${esc([r.marca,r.modelo].filter(Boolean).join(' / ')) || '<span class="muted">—</span>'}</td>
+      <td data-label="Cód. patrimonial">${esc(r.codigoPatrimonial) || '<span class="muted">—</span>'}</td>
+      <td data-label="N° de serie">${esc(r.serie) || '<span class="muted">—</span>'}${r.ip?`<br><span class="muted">${esc(r.ip)}</span>`:''}</td>
+      <td data-label="Acciones"><div class="row-actions">
+        <button class="btn small" data-act="edit" data-id="${r.id}" aria-label="Editar ${esc(r.denominacion)}">Editar</button>
+        <button class="btn small" data-act="dup" data-id="${r.id}" aria-label="Duplicar ${esc(r.denominacion)}">Duplicar</button>
+        <button class="btn small danger" data-act="del" data-id="${r.id}" aria-label="Eliminar ${esc(r.denominacion)}">Eliminar</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+function fillFilters(){
+  const fc=$('fCategoria'), fu=$('fUbicacion');
+  const vc=fc.value, vu=fu.value;
+  fc.innerHTML = '<option value="">Todas las categorías</option>' + CATEGORIES.filter(c=>!c.oculto).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  fu.innerHTML = '<option value="">Todas las ubicaciones</option>' + ubicaciones().map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('');
+  fc.value=vc; fu.value=ubicaciones().includes(vu)?vu:'';
+  $('dlUbicacion').innerHTML = ubicaciones().map(u=>`<option value="${esc(u)}">`).join('');
+  const denoms = new Set(CATEGORIES.filter(c=>c.id!=='otro' && !c.oculto).map(c=>c.name)); state.records.forEach(r=>r.denominacion&&denoms.add(r.denominacion));
+  $('dlDenominacion').innerHTML = [...denoms].map(d=>`<option value="${esc(d)}">`).join('');
+  const marcas = new Set(); state.records.forEach(r=>r.marca&&marcas.add(r.marca));
+  $('dlMarca').innerHTML = [...marcas].map(d=>`<option value="${esc(d)}">`).join('');
+}
+
+/* ---------- Resumen ---------- */
+function barHTML(t){
+  if(!t.total) return '<div class="bar"></div>';
+  const p = k => (t[k]/t.total*100).toFixed(1)+'%';
+  return `<div class="bar" role="img" aria-label="${t.B} bueno, ${t.R} regular, ${t.M} malo"><span style="width:${p('B')};background:var(--bueno)"></span><span style="width:${p('R')};background:#C99A3B"></span><span style="width:${p('M')};background:var(--malo)"></span></div>`;
+}
+/* Resumen de equipos: AIP (sección AIP) + aulas (TIC EN AULAS e INVENTARIO) + stock (INVENTARIO) */
+const EQUIPOS = [
+  { name:'Computadoras', cats:['computadoras'], oculto:true }, // no se muestra: el monitor representa a la computadora
+  { name:'Monitor', cats:['monitor'], comp:'monitor' },
+  { name:'CPU', cats:['cpu'], comp:'cpu' },
+  { name:'Teclado', cats:['teclado'], comp:'teclado' },
+  { name:'Mouse', cats:['mouse'], comp:'mouse' },
+  { name:'Cable poder', cats:['cable_poder'], comp:'cablePoder' },
+  { name:'Cable HDMI', cats:['cable_hdmi'], comp:'cableVideo', tipo:'HDMI' },
+  { name:'Cable VGA', cats:['cable_vga'], comp:'cableVideo', tipo:'VGA' },
+  { name:'Cable de video (tipo sin indicar)', cats:[], comp:'cableVideo', tipo:'', soloSiHay:true },
+];
+const XO_ROBOTICA = ['laptop_xo','cargador_xo','robotica'];
+/* Qué suma cada equipo de TIC EN AULAS: una PC trae su monitor, teclado, mouse y cable poder; el CPU se registra aparte. */
+const TIC_CATS = { Monitor:['monitor','teclado','mouse','cable_poder'], CPU:['cpu'], Proyector:['proyector'], Control:['control'], Router:['router'] };
+const esAula = u => { const n = normU(u); return n.startsWith('aula') || AULAS.some(a=>normU(a)===n); };
+const compLabel = k => (COMPONENTES.find(([c])=>c===k)||[,''])[1];
+let stockEnAip = false; // true solo al armar los informes (PDF y Excel)
+function ubicKey(u){ return esAip(u)?'aip':esAula(u)?'aulas':esStock(u)?(stockEnAip?'aip':'stock'):'otros'; }
+function fromRecs(recs){
+  const o = { aip:0, aulas:0, stock:0, otros:0, op:0, inop:0, B:0, R:0, M:0 };
+  recs.forEach(r=>{ o[ubicKey(r.ubicacion)]+=r.cantidad; o[r.estado]+=r.cantidad; if(r.estado==='M') o.inop+=r.cantidad; else o.op+=r.cantidad; });
+  return o;
+}
+function addTic(o, catId){
+  allTic().forEach(t=>{ if((TIC_CATS[t.tipo]||[]).includes(catId)){ o.aulas++; o[t.estado]++; if(t.estado==='M') o.inop++; else o.op++; } });
+}
+const sumTotal = o => { o.total = o.aip + o.aulas + o.stock + o.otros; return o; };
+function equiposResumen(opts={}){
+  const pcs = visiblePcs();
+  const R = state.records;
+  stockEnAip = !!opts.informe;
+  try{
+  const equipos = EQUIPOS.map(e=>{
+    // En el AIP se cuenta desde la sección AIP; del inventario se toman aulas, stock y otros lugares.
+    const o = fromRecs(R.filter(r=>e.cats.includes(r.categoria) && !esAip(r.ubicacion)));
+    e.cats.forEach(c=>addTic(o,c));
+    let aipList, aipInop;
+    if(!e.comp){ aipList = pcs; aipInop = pcs.filter(p=>p.estado==='mal').length; }
+    else {
+      aipList = pcs.filter(p=>p.comps[e.comp] && (e.tipo===undefined || p.tipoCable===e.tipo));
+      const lbl = compLabel(e.comp);
+      aipInop = aipList.filter(p=>openIncs(pcLabel(p.n)).some(i=>i.comp===lbl)).length;
+    }
+    o.aip += aipList.length; o.op += aipList.length - aipInop; o.inop += aipInop;
+    return { name:e.name, ...sumTotal(o), soloSiHay:e.soloSiHay, oculto:e.oculto };
+  }).filter(x=>!x.oculto && (!x.soloSiHay || x.total>0));
+  const catRow = c => { const o = fromRecs(R.filter(r=>r.categoria===c.id)); addTic(o, c.id); return { id:c.id, name:c.name, ...sumTotal(o) }; };
+  const xo = XO_ROBOTICA.map(id=>catRow(CATEGORIES.find(c=>c.id===id)));
+  const usados = new Set([...EQUIPOS.flatMap(e=>e.cats), ...XO_ROBOTICA]);
+  const otros = CATEGORIES.filter(c=>!usados.has(c.id)).map(catRow).filter(x=>x.total>0);
+  const grupos = [['Equipos de cómputo', equipos], ['Laptops XO y robótica', xo], ['Otros bienes', otros]].filter(([,rows])=>rows.length);
+  const conOtros = grupos.some(([,rows])=>rows.some(x=>x.otros>0));
+  return { equipos, xo, grupos, conOtros };
+  } finally { stockEnAip = false; }
+}
+function equiposCols(conOtros, informe){
+  return [['aip', informe?'En AIP':'En AIP (en uso)'],['aulas','En aulas'], ...(informe?[]:[['stock','En stock']]), ...(conOtros?[['otros','Otros lugares']]:[]), ['total','Total'],['op','Operativo'],['inop','Inoperativo']];
+}
+const NOTA_EQUIPOS = 'En AIP: se cuenta desde la sección AIP (las PC y sus componentes). En aulas: TIC EN AULAS (cada monitor suma su teclado, mouse y cable poder) y bienes de INVENTARIO con ubicación «Aula». En stock: bienes con ubicación «Stock» o «Almacén». Inoperativo: PC inoperativa, componente con falla pendiente o bien en estado Malo.';
+const NOTA_EQUIPOS_AIP = 'En AIP: todos los equipos del Aula de Innovación Pedagógica. En aulas: equipos TIC registrados en las aulas (cada monitor suma su teclado, mouse y cable poder). Inoperativo: PC inoperativa, componente con falla pendiente o bien en estado Malo.';
+function renderEquipos(){
+  const { equipos, xo, grupos, conOtros } = equiposResumen();
+  const cols = equiposCols(conOtros);
+  const n = cols.length + 1;
+  $('equiposHead').innerHTML = `<tr><th>Equipo</th>${cols.map(([k,l])=>`<th class="num${k==='total'?' total':''}">${l}</th>`).join('')}</tr>`;
+  const row = x => `<tr><td><b>${esc(x.name)}</b></td>${cols.map(([k])=>`<td class="num ${k==='total'?'total':k==='op'?'op':k==='inop'?'inop':''}${x[k]===0&&k!=='total'?' zero':''}">${x[k]}</td>`).join('')}</tr>`;
+  $('equiposBody').innerHTML = grupos.map(([t,rows])=>`<tr class="group-row"><td colspan="${n}">${t}</td></tr>${rows.map(row).join('')}`).join('');
+  $('equiposNote').textContent = NOTA_EQUIPOS;
+  const donde = x => [[x.aip,'en AIP'],[x.aulas,'en aulas'],[x.stock,'en stock'],...(x.otros?[[x.otros,'en otros lugares']]:[])].map(([v,l])=>`${v} ${l}`).join(' · ');
+  const get = nm => equipos.find(x=>x.name===nm);
+  $('equiposCards').innerHTML = [['Monitor','Monitores'],['CPU','CPU']].map(([nm,lbl])=>{ const x=get(nm);
+    return `<div class="stat-card"><p class="stat-value" style="color:var(--accent)">${x.total}</p><p class="stat-label"><b>${lbl}</b><br>${donde(x)}</p></div>`; }).join('');
+  $('xoCards').innerHTML = xo.map(x=>`<div class="stat-card"><p class="stat-value" style="color:var(--accent)">${x.total}</p><p class="stat-label"><b>${esc(x.name)}</b></p>
+    <p class="brm"><span class="b">● ${x.B} Bueno</span><span class="r">● ${x.R} Regular</span><span class="m">● ${x.M} Malo</span></p>
+    <p class="stat-label">${donde(x)}</p></div>`).join('');
+}
+
+function renderResumen(){
+  renderEquipos();
+  const rows = CATEGORIES.map(c=>({ c, t: totals(state.records.filter(r=>r.categoria===c.id)) })).filter(x=>x.t.total>0);
+  $('resumenBody').innerHTML = rows.length ? rows.map(({c,t})=>`<tr><td>${catCode(c.id)}</td><td>${esc(c.name)}</td><td class="num">${t.B}</td><td class="num">${t.R}</td><td class="num">${t.M}</td><td class="num"><b>${t.total}</b></td><td>${barHTML(t)}</td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">Sin datos todavía.</td></tr>';
+  const g = totals(state.records);
+  $('resumenFoot').innerHTML = `<tr><td></td><td>Total general</td><td class="num">${g.B}</td><td class="num">${g.R}</td><td class="num">${g.M}</td><td class="num">${g.total}</td><td>${barHTML(g)}</td></tr>`;
+  const ub = ubicaciones().map(u=>({u, t: totals(state.records.filter(r=>r.ubicacion===u))})).filter(x=>x.t.total>0);
+  $('ubicBody').innerHTML = ub.length ? ub.map(({u,t})=>`<tr><td>${esc(u)}</td><td class="num">${t.B}</td><td class="num">${t.R}</td><td class="num">${t.M}</td><td class="num"><b>${t.total}</b></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Sin datos.</td></tr>';
+
+  const sinCodigo = state.records.filter(r=>!r.codigoPatrimonial).length;
+  const malos = state.records.filter(r=>r.estado==='M');
+  const dupCodes = duplicateCodes();
+  const items = [];
+  if(malos.length) items.push(`<li><b style="color:var(--malo)">${totals(malos).total}</b> bien(es) en mal estado: ${malos.slice(0,6).map(r=>esc(r.denominacion)).join(', ')}${malos.length>6?'…':''}</li>`);
+  if(sinCodigo) items.push(`<li><b>${sinCodigo}</b> registro(s) sin código patrimonial.</li>`);
+  if(dupCodes.length) items.push(`<li style="color:var(--malo)">Códigos patrimoniales repetidos: ${dupCodes.map(esc).join(', ')}</li>`);
+  $('alertas').innerHTML = items.length ? `<ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6">${items.join('')}</ul>` : '<p class="muted" style="margin:0">Todo en orden.</p>';
+}
+function duplicateCodes(){
+  const seen={}, dup=new Set();
+  state.records.forEach(r=>{ const c=r.codigoPatrimonial.trim(); if(!c||c.toUpperCase()==='S/N') return; if(seen[c]) dup.add(c); seen[c]=1; });
+  return [...dup];
+}
+
+/* ---------- Red ---------- */
+function buildSimpleForm(containerId, fields, obj){
+  $(containerId).innerHTML = fields.map(([k,label])=>`<div class="field${k==='obsRed'?' wide':''}"><label for="f_${k}">${esc(label)}</label>${k==='obsRed'?`<textarea id="f_${k}" data-key="${k}"></textarea>`:`<input id="f_${k}" data-key="${k}" />`}</div>`).join('');
+  fields.forEach(([k])=>{ const t = k==='schoolName' ? state : obj; const el=$('f_'+k); el.value=t[k]??''; el.addEventListener('input',()=>{ t[k]= k==='schoolName' ? (el.value.trim()||DEFAULT_SCHOOL_NAME) : el.value; persist(); if(containerId==='redForm'){ renderRed(); if(k==='pcAip'){ ensurePcs(); renderLab(); } } }); });
+}
+function renderRed(){
+  const r=state.red;
+  $('flowPC').textContent = `${pcCount()+PC_ESPECIALES.length} PC del AIP`;
+  $('flowRouter').textContent = r.router||'Router';
+  $('flowGw').textContent = r.gateway||'—';
+  $('flowDns').textContent = [r.dns1,r.dns2].filter(Boolean).join(' y ')||'—';
+  $('flowFiltro').textContent = r.filtro||'Filtro DNS';
+  $('flowFreeze').textContent = r.congelador||'Deep Freeze';
+  const declared = pcCount()+PC_ESPECIALES.length;
+  const pcs = totals(state.records.filter(x=>x.ubicacion==='AIP' && ['computadoras','monitor','cpu','laptop','laptop_xo'].includes(x.categoria))).total;
+  const box = $('pcCheck');
+  if(!declared){ box.innerHTML=''; return; }
+  box.innerHTML = pcs===declared
+    ? `<div class="check ok">✓ El inventario tiene ${pcs} computadoras en el AIP, igual a las declaradas.</div>`
+    : `<div class="check warn">Inventario: ${pcs} computadora(s) registradas en el AIP · PC del AIP (${pcCount()} de alumnos + 2 de docentes + 1 del proyector): ${declared}. Revisa si falta registrar alguna.</div>`;
+}
+
+/* ---------- Formulario ---------- */
+let editingId = null;
+const dlg = $('bienDialog');
+function openForm(rec, isDuplicate){
+  editingId = rec && !isDuplicate ? rec.id : null;
+  $('dlgTitle').textContent = editingId ? 'Editar bien' : (isDuplicate ? 'Duplicar bien' : 'Agregar bien');
+  $('dlgSaveAnother').hidden = !!editingId;
+  const r = rec || { categoria: $('fCategoria').value || 'monitor', ubicacion: $('fUbicacion').value || 'AIP', cantidad:1, estado:'B' };
+  $('bCategoria').value = r.categoria;
+  $('bDenominacion').value = r.denominacion || (rec ? '' : catName(r.categoria));
+  $('bUbicacion').value = r.ubicacion||''; $('bCantidad').value = r.cantidad||1;
+  document.querySelector(`input[name="bEstado"][value="${r.estado||'B'}"]`).checked = true;
+  $('bMarca').value=r.marca||''; $('bModelo').value=r.modelo||''; $('bColor').value=r.color||'';
+  $('bCodigo').value = isDuplicate ? '' : (r.codigoPatrimonial||'');
+  $('bSerie').value = isDuplicate ? '' : (r.serie||'');
+  $('bObs').value=r.observaciones||'';
+  checkCodigo();
+  dlg.showModal();
+  $('bDenominacion').focus(); $('bDenominacion').select();
+}
+function checkCodigo(){
+  const c = $('bCodigo').value.trim();
+  const clash = c && c.toUpperCase()!=='S/N' && state.records.some(r=>r.id!==editingId && r.codigoPatrimonial.trim()===c);
+  $('codigoWarn').textContent = clash ? 'Este código ya está registrado en otro bien.' : '';
+}
+function readForm(){
+  return cleanRecord({
+    id: editingId || uid(), categoria:$('bCategoria').value, denominacion:$('bDenominacion').value.trim(), ubicacion:$('bUbicacion').value.trim(),
+    cantidad:$('bCantidad').value, estado:document.querySelector('input[name="bEstado"]:checked').value,
+    marca:$('bMarca').value.trim(), modelo:$('bModelo').value.trim(), color:$('bColor').value.trim(),
+    codigoPatrimonial:$('bCodigo').value.trim(), serie:$('bSerie').value.trim(), ip:(state.records.find(x=>x.id===editingId)||{}).ip||'', observaciones:$('bObs').value.trim(),
+    actualizado:new Date().toISOString(),
+  });
+}
+function saveForm(again){
+  const form = $('bienForm');
+  if(!form.reportValidity()) return;
+  const rec = readForm();
+  const i = state.records.findIndex(r=>r.id===rec.id);
+  if(i>=0) state.records[i]=rec; else state.records.push(rec);
+  persist(); renderAll();
+  if(again){
+    const keep = { ...rec, id:null, codigoPatrimonial:'', serie:'', ip:'', observaciones:'' };
+    openForm(keep, true); $('dlgTitle').textContent='Agregar otro bien';
+    $('bCodigo').focus();
+  } else dlg.close();
+}
+
+/* ---------- Exportar / respaldo / imprimir ---------- */
+function download(name, content, type){
+  const blob = new Blob([content], {type}); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+const fileDate = () => new Date().toISOString().slice(0,10);
+function exportCSV(){
+  const rows=[['N°','Código categoría','Categoría','Denominación','Ubicación','Cantidad','Estado','Marca','Modelo','Color','Código patrimonial','N° de serie','IP / red','Observaciones','Actualizado']];
+  sortRecords(state.records).forEach((r,i)=>rows.push([i+1,catCode(r.categoria),catName(r.categoria),r.denominacion,r.ubicacion,r.cantidad,ESTADOS[r.estado],r.marca,r.modelo,r.color,r.codigoPatrimonial,r.serie,r.ip,r.observaciones,r.actualizado.slice(0,10)]));
+  const csv = '﻿' + rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  download(`inventario-aip-${fileDate()}.csv`, csv, 'text/csv;charset=utf-8;');
+}
+function backup(){ download(`inventario-aip-respaldo-${fileDate()}.json`, JSON.stringify(state,null,2), 'application/json'); }
+function restore(file){
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try{
+      const p = JSON.parse(reader.result);
+      const isOld = p && p.items && !p.records;
+      if(!p || (!Array.isArray(p.records) && !isOld)) throw new Error('formato');
+      if(!(await ask('¿Reemplazar los datos actuales con esta copia?', {ok:'Sí, reemplazar'}))) return;
+      if(isOld){ state.schoolName = p.schoolName||state.schoolName; state.records = migrateOld(p); }
+      else applyLoaded(p);
+      persist(); initForms(); renderAll();
+      avisar('Copia restaurada correctamente.');
+    }catch(e){ avisar('El archivo no es una copia válida del inventario.'); }
+  };
+  reader.readAsText(file);
+}
+/* Lista única de todo lo registrado (INVENTARIO + PC del AIP + TIC en aulas).
+   La usan la hoja Inventario del Excel y el Resumen por categoría, para que todos los números coincidan con el Resumen de equipos. */
+function todoRegistrado(){
+  const TIC_CAT1 = { Monitor:'monitor', CPU:'cpu', Proyector:'proyector', Control:'control', Router:'router' };
+  const TIC_PIEZAS = [['monitor','Monitor'],['teclado','Teclado'],['mouse','Mouse'],['cable_poder','Cable poder']]; // cada PC de aula trae estas piezas
+  const PC_EST = { ok:'B', falla:'R', mal:'M' };
+  const orden = id => { const k = CATEGORIES.findIndex(c=>c.id===id); return k<0 ? 999 : k; };
+  const todo = [];
+  // Los equipos de cómputo del AIP ya salen desde la sección AIP: no se repiten desde INVENTARIO (igual que en el Resumen).
+  const equipCats = new Set(EQUIPOS.flatMap(e=>e.cats));
+  sortRecords(state.records).filter(x=>!(esAip(x.ubicacion) && equipCats.has(x.categoria))).forEach(x=>todo.push({ origen:'Inventario', cat:x.categoria, catNombre:catName(x.categoria), den:x.denominacion, ubic: esStock(x.ubicacion) ? 'AIP' : x.ubicacion, cant:x.cantidad, est:x.estado,
+    marca:x.marca, modelo:x.modelo, color:x.color, cod:x.codigoPatrimonial, serie:x.serie, obs:x.observaciones }));
+  pcItems().forEach(([,rows])=>rows.forEach(x=>todo.push({ origen:'AIP', cat:x.cat, catNombre:x.catNombre, den:x.denominacion, ubic:'AIP', cant:1, est:x.est,
+    marca:x.marca, modelo:x.modelo, color:x.color, cod:x.codigo, serie:x.serie, obs:x.obs })));
+  AULAS.forEach(a=>ticOf(a).forEach(t=>{
+    if(t.tipo==='Monitor'){ // el equipo del aula se lista como su monitor (con los datos registrados) + teclado, mouse y cable poder
+      TIC_PIEZAS.forEach(([pc,nom])=>{ const mon = pc==='monitor';
+        todo.push({ origen:'TIC en aulas', cat:pc, catNombre:catName(pc), den:nom+' – Aula '+a, ubic:'Aula '+a, cant:1, est:t.estado,
+          marca: mon?t.marca:'', modelo: mon?t.modelo:'', color:t.color, cod: mon?t.codigo:'—', serie: mon?t.serie:'—', obs: mon?t.obs:'' }); });
+      return;
+    }
+    const c = TIC_CAT1[t.tipo];
+    todo.push({ origen:'TIC en aulas', cat:c, catNombre:catName(c), den:t.tipo+' – Aula '+a, ubic:'Aula '+a, cant:1, est:t.estado,
+      marca:t.marca, modelo:t.modelo, color:t.color, cod:t.codigo, serie:t.serie, obs:t.obs });
+  }));
+  todo.sort((a,b)=> orden(a.cat)-orden(b.cat) || a.catNombre.localeCompare(b.catNombre) || a.ubic.localeCompare(b.ubic, 'es', {numeric:true}) || a.den.localeCompare(b.den, 'es', {numeric:true}));
+  return todo;
+}
+function resumenPorCategoria(){
+  const m = new Map();
+  todoRegistrado().forEach(x=>{
+    const k = x.catNombre;
+    if(!m.has(k)) m.set(k, { nombre:k, codigo: x.cat && CATEGORIES.some(c=>c.id===x.cat) ? catCode(x.cat) : '—', B:0, R:0, M:0, total:0 });
+    const o = m.get(k); o[x.est] += x.cant; o.total += x.cant;
+  });
+  const filas = [...m.values()];
+  const g = filas.reduce((t,o)=>({ B:t.B+o.B, R:t.R+o.R, M:t.M+o.M, total:t.total+o.total }), {B:0,R:0,M:0,total:0});
+  return { filas, g };
+}
+async function printReport(){
+  const recs = sortRecords(state.records), g = totals(recs);
+  const fecha = new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'});
+  const { filas: resumen, g: gCat } = resumenPorCategoria();
+  $('printReport').innerHTML = `<table class="pr-page"><thead><tr><td><div class="pr-space"></div></td></tr></thead><tfoot><tr><td><div class="pr-space"></div></td></tr></tfoot><tbody><tr><td class="pr-content">
+    <div class="pr-head"><img src="logo.png" alt=""><div>
+      <p class="pr-school">${esc(state.schoolName)}</p>
+      <h1>INVENTARIO_AIP_PRIMARIA</h1>
+      <p>Periodo ${esc(state.firmas.periodo)} · Emitido el ${esc(fecha)}</p>
+    </div></div>
+    <h2>AIP · Estado de las PC</h2>
+    ${(()=>{ let i=0; return `<table><colgroup><col style="width:5%"><col style="width:15%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:11%"><col style="width:8%"><col style="width:12%"><col style="width:12%"><col style="width:10%"></colgroup><thead><tr><th>Ítem</th><th>Denominación</th><th>Ubicación</th><th>Estado</th><th>Marca</th><th>Modelo</th><th>Color</th><th>Cód. patrimonio</th><th>N° de serie</th><th>Obs.</th></tr></thead>
+    <tbody>${pcItems().map(([g,rows])=>`<tr class="group-row"><td colspan="10">${g} (${rows.length})</td></tr>`+rows.map(x=>`<tr><td>${++i}</td><td>${esc(x.denominacion)}</td><td>${esc(x.ubic)}</td><td>${x.estado}</td><td>${dash(x.marca)}</td><td>${dash(x.modelo)}</td><td>${dash(x.color)}</td><td>${dash(x.codigo)}</td><td>${dash(x.serie)}</td><td>${dash(x.obs)}</td></tr>`).join('')).join('')}</tbody></table>`; })()}
+    ${equiposPrintHTML()}
+    <h2>Resumen por categoría</h2>
+    <table><colgroup><col style="width:12%"><col style="width:40%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><thead><tr><th>Código</th><th>Categoría</th><th>Bueno</th><th>Regular</th><th>Malo</th><th>Total</th></tr></thead>
+    <tbody>${resumen.map(t=>`<tr><td>${t.codigo}</td><td>${esc(t.nombre)}</td><td>${t.B}</td><td>${t.R}</td><td>${t.M}</td><td><b>${t.total}</b></td></tr>`).join('')}
+    <tr><td></td><td><b>Total general</b></td><td><b>${gCat.B}</b></td><td><b>${gCat.R}</b></td><td><b>${gCat.M}</b></td><td><b>${gCat.total}</b></td></tr></tbody></table>
+    ${ticReportHTML()}
+    <div class="firmas"><div>${esc(state.firmas.responsable)||'&nbsp;'}<br>Responsable del AIP</div><div>${esc(state.firmas.director)||'&nbsp;'}<br>Director(a)</div></div></td></tr></tbody></table>`;
+  // Espera a que el logo cargue para que salga en el PDF
+  const img = $('printReport').querySelector('.pr-head img');
+  if(img && !img.complete) await new Promise(ok=>{ img.onload = img.onerror = ok; setTimeout(ok, 3000); });
+  window.print();
+}
+/* Piezas de las PC del AIP como ítems: primero todos los monitores, luego CPU, teclados, etc. */
+const PC_ITEMS = [['monitor','Monitor'],['cpu','CPU'],['teclado','Teclado'],['mouse','Mouse'],['audio','Audífonos'],['cablePoder','Cable poder'],['cableVideo','Cable de video']];
+function pcItems(){
+  const pcs = visiblePcs();
+  return PC_ITEMS.map(([k,nombre])=>{
+    const lbl = compLabel(k);
+    const rows = pcs.filter(p=>p.comps[k]).map(p=>{
+      const eq = pcLabel(p.n);
+      const incs = openIncs(eq).filter(i=>i.comp===lbl || (k==='cpu' && (!i.comp || i.comp==='Software / sistema')));
+      const est = !incs.length ? 'B' : p.estado==='mal' ? 'M' : 'R';  // sin falla = Bueno · con falla = Regular · PC inoperativa = Malo
+      const datos = k==='monitor' ? [p.marcaMon, p.modeloMon, p.codMon, p.serieMon] : k==='cpu' ? [p.marca, p.modelo, p.codigo, p.serie]
+        : k==='teclado' ? [p.marcaTec, p.modeloTec, '—', '—'] : k==='mouse' ? [p.marcaMou, p.modeloMou, '—', '—'] : ['', '', '—', '—']; // sin código ni serie: no aplica;
+      const obs = [k==='cpu' ? p.obs : '', ...incs.map(i=>'Falla: '+i.descripcion)].filter(Boolean).join(' · ');
+      const nom = k==='cableVideo' && p.tipoCable ? 'Cable '+p.tipoCable : nombre;
+      const cat = k==='cableVideo' ? (p.tipoCable==='HDMI'?'cable_hdmi':p.tipoCable==='VGA'?'cable_vga':'') : ({monitor:'monitor',cpu:'cpu',teclado:'teclado',mouse:'mouse',cablePoder:'cable_poder'})[k]||'';
+      return { cat, catNombre: cat ? catName(cat) : nombre, eq, obsPc: p.obs, denominacion: nom+' – '+eq, est, estado:ESTADOS[est], marca:datos[0], modelo:datos[1], codigo:datos[2], serie:datos[3], color:p.color, ubic:'AIP', obs };
+    });
+    return [nombre, rows];
+  }).filter(([,rows])=>rows.length);
+}
+function equiposPrintHTML(){
+  const { grupos, conOtros } = equiposResumen({ informe:true });
+  const cols = equiposCols(conOtros, true), n = cols.length+1;
+  const row = x => `<tr><td>${esc(x.name)}</td>${cols.map(([k])=>`<td>${k==='total'?`<b>${x[k]}</b>`:x[k]}</td>`).join('')}</tr>`;
+  return `<h2>RESUMEN DE EQUIPOS AIP</h2>
+    <table><thead><tr><th>Equipo</th>${cols.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead>
+    <tbody>${grupos.map(([t,rows])=>`<tr class="group-row"><td colspan="${n}">${t}</td></tr>${rows.map(row).join('')}`).join('')}</tbody></table>
+    <p style="font-size:8pt;color:#555;margin:4px 0 0">${esc(NOTA_EQUIPOS_AIP)}</p>`;
+}
+
+/* ---------- Excel con diseño ---------- */
+const XL = { font:'Courier New', guinda:'FF6E1E2B', guindaDark:'FF5C0F1D', gold:'FFC99A3B', soft:'FFF1DCC9', alt:'FFFBF6EC', totalBg:'FFFBF3EA',
+  border:'FFE3D3B8', ink:'FF2B1116', inkSoft:'FF6E544E', white:'FFFFFFFF' };
+const XL_ESTADO = {
+  'Bueno':['FFE4F2E8','FF2F7D4C'], 'Operativo':['FFE4F2E8','FF2F7D4C'], 'Resuelta':['FFE4F2E8','FF2F7D4C'],
+  'Regular':['FFF8EDD5','FF8F6516'], 'Con falla':['FFF8EDD5','FF8F6516'],
+  'Malo':['FFF7E1DE','FFB23A2E'], 'Inoperativo':['FFF7E1DE','FFB23A2E'], 'Pendiente':['FFF7E1DE','FFB23A2E'],
+};
+function loadScript(src){ return new Promise((ok,fail)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=fail; document.head.appendChild(s); }); }
+async function logoBase64(){
+  try{
+    const res = await fetch('logo.png'); if(!res.ok) return null;
+    const blob = await res.blob();
+    const url = await new Promise((ok,fail)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=fail; r.readAsDataURL(blob); });
+    return { base64:url, extension: /jpe?g/i.test(blob.type) ? 'jpeg' : 'png' };
+  }catch(e){ return null; }
+}
+async function exportExcel(){
+  const btn = $('excelBtn'); const txt = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Preparando Excel…';
+  try{
+    if(!window.ExcelJS) await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+    const wb = new ExcelJS.Workbook();
+    wb.creator = state.firmas.responsable || 'Inventario AIP'; wb.created = new Date();
+    const logo = await logoBase64();
+    const logoId = logo ? wb.addImage(logo) : null;
+    const fecha = new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'});
+    const thin = { style:'thin', color:{argb:XL.border} };
+    const box = { top:thin, left:thin, bottom:thin, right:thin };
+    const f = (o={}) => ({ name:XL.font, size:10, color:{argb:XL.ink}, ...o });
+    const fill = c => ({ type:'pattern', pattern:'solid', fgColor:{argb:c} });
+
+    function newSheet(name, widths, hoja){
+      const ws = wb.addWorksheet(name, { properties:{ tabColor:{argb:XL.guinda} }, views:[{ showGridLines:false }],
+        pageSetup:{ paperSize:9, orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0, horizontalCentered:true,
+          margins:{ left:0.4, right:0.4, top:0.5, bottom:0.5, header:0.3, footer:0.3 } } });
+      ws.columns = widths.map(w=>({ width:w }));
+      const n = widths.length;
+      const line = (r, text, font, h) => { ws.mergeCells(r,1,r,n); const c=ws.getCell(r,1); c.value=text; c.font=font; c.alignment={horizontal:'center', vertical:'middle'}; ws.getRow(r).height=h; };
+      line(1, state.schoolName, f({ size:14, bold:true, color:{argb:XL.guindaDark} }), 26);
+      line(2, 'INVENTARIO_AIP_PRIMARIA', f({ size:24, bold:true, color:{argb:XL.guinda} }), 38);
+      line(3, `${hoja} · Periodo ${state.firmas.periodo||''} · Emitido el ${fecha}`, f({ size:10, italic:true, color:{argb:XL.inkSoft} }), 18);
+      ws.getRow(4).height = 5;
+      for(let c=1;c<=n;c++){ ws.getCell(4,c).fill = fill(XL.gold); }
+      if(logoId!==null) ws.addImage(logoId, { tl:{ col:0.15, row:0.15 }, ext:{ width:78, height:78 }, editAs:'oneCell' });
+      ws.headerFooter.oddFooter = `&L&"Courier New"&8${state.schoolName}&R&"Courier New"&8Página &P de &N`;
+      return ws;
+    }
+    function sectionTitle(ws, r, text, n){
+      ws.mergeCells(r,1,r,n); const c=ws.getCell(r,1);
+      c.value = text; c.font = f({ size:12, bold:true, color:{argb:XL.guinda} });
+      c.border = { bottom:{ style:'medium', color:{argb:XL.gold} } }; ws.getRow(r).height = 22;
+      return r+1;
+    }
+    function header(ws, r, labels){
+      labels.forEach((l,i)=>{ const c=ws.getCell(r,i+1); c.value=l; c.font=f({ size:10.5, bold:true, color:{argb:XL.white} }); c.fill=fill(XL.guinda);
+        c.alignment={ horizontal:'center', vertical:'middle', wrapText:true }; c.border={ top:{style:'thin',color:{argb:XL.guindaDark}}, bottom:{style:'thin',color:{argb:XL.guindaDark}}, left:{style:'thin',color:{argb:XL.guindaDark}}, right:{style:'thin',color:{argb:XL.guindaDark}} }; });
+      ws.getRow(r).height = 30;
+      return r+1;
+    }
+    // rows: arrays of values. opts: { center:Set(idx), estado:Set(idx), bold:Set(idx), styleCell(c, colIdx, value) }
+    function body(ws, r, rows, opts={}){
+      rows.forEach((vals,ri)=>{
+        vals.forEach((v,i)=>{ const c=ws.getCell(r,i+1); c.value = v===''||v==null ? '—' : v; c.border=box;
+          c.fill = fill(ri%2 ? XL.alt : XL.white); c.font = f({ bold: !!(opts.bold&&opts.bold.has(i)) });
+          c.alignment = { vertical:'middle', wrapText:true, horizontal: (opts.center&&opts.center.has(i)) || typeof v==='number' ? 'center' : 'left' };
+          if(opts.estado && opts.estado.has(i) && XL_ESTADO[v]){ const [,fg]=XL_ESTADO[v]; c.font=f({ bold:true, color:{argb:fg} }); c.alignment={ horizontal:'center', vertical:'middle' }; }
+          if(opts.styleCell) opts.styleCell(c,i,v);
+        });
+        ws.getRow(r).height = 20; r++;
+      });
+      return r;
+    }
+    function groupRow(ws, r, text, n){
+      ws.mergeCells(r,1,r,n); const c=ws.getCell(r,1); c.value=text.toUpperCase();
+      c.font=f({ size:10, bold:true, color:{argb:XL.guindaDark} }); c.fill=fill(XL.soft); c.border=box; c.alignment={ vertical:'middle' };
+      ws.getRow(r).height = 20; return r+1;
+    }
+    function totalRow(ws, r, vals){
+      vals.forEach((v,i)=>{ const c=ws.getCell(r,i+1); c.value=v; c.font=f({ size:10.5, bold:true, color:{argb:XL.guindaDark} }); c.fill=fill(XL.soft);
+        c.border={ ...box, top:{ style:'medium', color:{argb:XL.gold} } }; c.alignment={ horizontal: typeof v==='number'?'center':'left', vertical:'middle' }; });
+      ws.getRow(r).height = 22; return r+1;
+    }
+
+    const recs = sortRecords(state.records), g = totals(recs);
+    let r;
+
+    /* Hoja 1: Inventario · todo lo registrado (INVENTARIO + PC del AIP + TIC en aulas), con filtros */
+    const todo = todoRegistrado();
+
+    const wsI = newSheet('Inventario', [7,14,24,32,16,11,13,16,16,12,18,18,34], 'Todo lo registrado · usa los filtros de cada columna');
+    // Cantidad según el filtro (fila 6): cambia sola al filtrar
+    const hI = 8, first = hI+1, last = hI + Math.max(todo.length,1);
+    wsI.mergeCells(6,1,6,5);
+    const lab = wsI.getCell(6,1); lab.value = 'CANTIDAD SEGÚN EL FILTRO  ►'; lab.font = f({ size:13, bold:true, color:{argb:XL.white} }); lab.fill = fill(XL.guinda); lab.alignment = { horizontal:'right', vertical:'middle' };
+    const tot = wsI.getCell(6,6); tot.value = { formula:`SUBTOTAL(109,F${first}:F${last})`, result: todo.reduce((s,x)=>s+x.cant,0) };
+    tot.font = f({ size:16, bold:true, color:{argb:XL.guindaDark} }); tot.fill = fill(XL.soft); tot.alignment = { horizontal:'center', vertical:'middle' };
+    tot.border = { top:{style:'medium',color:{argb:XL.gold}}, bottom:{style:'medium',color:{argb:XL.gold}}, left:{style:'medium',color:{argb:XL.gold}}, right:{style:'medium',color:{argb:XL.gold}} };
+    wsI.mergeCells(6,7,6,13);
+    const ayuda = wsI.getCell(6,7); ayuda.value = 'Usa las flechas ▼ de los títulos para filtrar (por ejemplo: Categoría = Monitor, o Estado = Malo).';
+    ayuda.font = f({ size:9, italic:true, color:{argb:XL.inkSoft} }); ayuda.alignment = { vertical:'middle', wrapText:true };
+    wsI.getRow(6).height = 30;
+    r = header(wsI, hI, ['N°','Origen','Categoría','Denominación','Ubicación','Cantidad','Estado','Marca','Modelo','Color','Cód. patrimonio','N° de serie','Obs.']);
+    body(wsI, r, todo.length ? todo.map((x,i)=>[i+1, x.origen, x.catNombre, x.den, x.ubic, x.cant, ESTADOS[x.est], x.marca, x.modelo, x.color, x.cod, x.serie, x.obs])
+      : [['','','','Sin registros.','','','','','','','','','']], { estado:new Set([6]), center:new Set([1,4]), bold:new Set([3,5]) });
+    wsI.autoFilter = { from:{row:hI,column:1}, to:{row:last,column:13} };
+    wsI.views = [{ state:'frozen', ySplit:hI, showGridLines:false }];
+
+    /* Hoja 2: Resumen de equipos AIP + Resumen por categoría */
+    const { grupos, conOtros } = equiposResumen({ informe:true });
+    const cols = equiposCols(conOtros, true);
+    const nR = cols.length + 1;
+    const wsR = newSheet('Resumen', [34, ...cols.map(()=>16)], 'Resumen de equipos');
+    r = 6;
+    r = sectionTitle(wsR, r, 'RESUMEN DE EQUIPOS AIP', nR);
+    r = header(wsR, r, ['Equipo', ...cols.map(([,l])=>l)]);
+    const styleEq = (c,i)=>{ const k = i>0 ? cols[i-1][0] : null;
+      if(k==='total'){ c.font=f({ size:11, bold:true, color:{argb:XL.guindaDark} }); c.fill=fill(XL.totalBg); }
+      if(k==='op' && c.value) c.font=f({ bold:true, color:{argb:'FF2F7D4C'} });
+      if(k==='inop' && c.value) c.font=f({ bold:true, color:{argb:'FFB23A2E'} });
+      if(k && k!=='total' && c.value===0) c.font=f({ color:{argb:'FFB8A894'} }); };
+    const eqRow = x => [x.name, ...cols.map(([k])=>x[k])];
+    grupos.forEach(([t,rows])=>{ r = groupRow(wsR, r, t, nR); r = body(wsR, r, rows.map(eqRow), { bold:new Set([0]), styleCell:styleEq }); });
+    r += 1;
+    wsR.mergeCells(r,1,r,nR); const nota = wsR.getCell(r,1);
+    nota.value = NOTA_EQUIPOS_AIP;
+    nota.font = f({ size:9, italic:true, color:{argb:XL.inkSoft} }); nota.alignment={ wrapText:true, vertical:'top' }; wsR.getRow(r).height = 32;
+    r += 2;
+
+    const { filas: resumen, g: gCat } = resumenPorCategoria();
+    r = sectionTitle(wsR, r, 'RESUMEN POR CATEGORÍA', nR);
+    r = header(wsR, r, ['Categoría','Código','Bueno','Regular','Malo','Total']);
+    r = body(wsR, r, resumen.map(t=>[t.nombre, t.codigo, t.B, t.R, t.M, t.total]), { center:new Set([1]), bold:new Set([5]) });
+    r = totalRow(wsR, r, ['Total general','', gCat.B, gCat.R, gCat.M, gCat.total]);
+    // Firmas
+    r += 4;
+    const firma = (col1, col2, nombre, cargo) => {
+      if(col2>col1) wsR.mergeCells(r,col1,r,col2); const a=wsR.getCell(r,col1); a.value=nombre||''; a.font=f({ bold:true }); a.alignment={ horizontal:'center' };
+      for(let c=col1;c<=col2;c++) wsR.getCell(r,c).border={ top:{ style:'thin', color:{argb:XL.ink} } };
+      if(col2>col1) wsR.mergeCells(r+1,col1,r+1,col2); const b=wsR.getCell(r+1,col1); b.value=cargo; b.font=f({ size:9, color:{argb:XL.inkSoft} }); b.alignment={ horizontal:'center' };
+    };
+    firma(1, 1, state.firmas.responsable, 'Responsable del AIP');
+    firma(Math.max(3, nR-2), nR, state.firmas.director, 'Director(a)');
+
+    /* Hoja 3: AIP · Estado de las PC */
+    const wsP = newSheet('PC del AIP', [8,26,10,13,16,18,12,20,20,34], 'AIP · Estado de las PC');
+    r = 6; const hP = r;
+    r = header(wsP, r, ['Ítem','Denominación','Ubicación','Estado','Marca','Modelo','Color','Cód. patrimonio','N° de serie','Obs.']);
+    let item = 0;
+    pcItems().forEach(([gr,rows])=>{
+      r = groupRow(wsP, r, `${gr} (${rows.length})`, 10);
+      r = body(wsP, r, rows.map(x=>[++item, x.denominacion, x.ubic, x.estado, x.marca, x.modelo, x.color, x.codigo, x.serie, x.obs]), { estado:new Set([3]), bold:new Set([1]), center:new Set([2]) });
+    });
+    wsP.views = [{ state:'frozen', ySplit:hP, showGridLines:false }];
+
+    /* Hoja 4: TIC en aulas · Detalle */
+    const tic = AULAS.flatMap(a=>ticOf(a).map(t=>[t.tipo, 'Aula '+a, ESTADOS[t.estado], t.marca, t.modelo, t.color, t.codigo, t.serie, t.obs]));
+    const wsT = newSheet('TIC en aulas', [13,13,12,16,16,12,18,18,32], 'TIC en aulas · Detalle');
+    r = 6;
+    r = header(wsT, r, ['Equipo','Ubicación','Estado','Marca','Modelo','Color','Cód. patrimonio','N° de serie','Obs.']);
+    body(wsT, r, tic.length ? tic : [['','','Sin equipos registrados en aulas.','','','','','','']], { estado:new Set([2]), center:new Set([1]), bold:new Set([0]) });
+
+    const buf = await wb.xlsx.writeBuffer();
+    download(`INVENTARIO_AIP_PRIMARIA_${fileDate()}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  }catch(e){
+    console.error(e);
+    avisar('No se pudo crear el Excel. Revisa tu conexión a internet e inténtalo de nuevo.');
+  }finally{ btn.disabled = false; btn.textContent = txt; }
+}
+
+/* ---------- General ---------- */
+function renderAll(){ ensurePcs(); fillFilters(); renderLab(); renderIncs(); renderTic(); renderInventario(); renderResumen(); renderRed(); }
+
+/* ---------- Confirmación propia ---------- */
+function ask(msg, opts){
+  opts = opts || {};
+  return new Promise(resolve=>{
+    const d=$('askDialog'), yes=$('askYes'), no=$('askNo'), inp=$('askInput');
+    $('askMsg').textContent = msg;
+    $('askInputWrap').hidden = !opts.input; $('askInputLabel').textContent = opts.input || ''; inp.value = '';
+    yes.textContent = opts.ok || 'Sí'; yes.className = 'btn ' + (opts.danger ? 'danger-fill' : 'primary');
+    no.hidden = !!opts.info;
+    const done = val => { yes.onclick = no.onclick = d.oncancel = null; d.close(); resolve(val); };
+    yes.onclick = () => done(opts.input ? inp.value : true);
+    no.onclick = () => done(opts.input ? null : false);
+    d.oncancel = e => { e.preventDefault(); done(opts.input ? null : false); };
+    d.showModal(); (opts.input ? inp : yes).focus();
+  });
+}
+const avisar = msg => ask(msg, { info:true, ok:'Entendido' });
+
+/* ---------- TIC en aulas ---------- */
+let gradoSel = '';
+let aulaSel = null;
+const ticOf = a => state.tic[a] || [];
+function allTic(){ return AULAS.flatMap(a=>ticOf(a)); }
+function countBy(list, f){ const o={B:0,R:0,M:0,total:0}; list.filter(f||(()=>true)).forEach(t=>{ o[t.estado]++; o.total++; }); return o; }
+function renderTic(){
+  const all = allTic(), t = countBy(all);
+  $('ticTotal').textContent=t.total; $('ticB').textContent=t.B; $('ticR').textContent=t.R; $('ticM').textContent=t.M;
+  $('ticResumen').innerHTML = TIC_TIPOS.map(tp=>{ const c=countBy(all,x=>x.tipo===tp); return `<tr><td>${tp}</td><td class="num"><b>${c.total}</b></td><td class="num">${c.B}</td><td class="num">${c.R}</td><td class="num">${c.M}</td></tr>`; }).join('');
+  $('gradoChips').innerHTML = ['',...GRADOS].map(g=>`<button type="button" class="chip" data-grado="${g}" aria-pressed="${g===gradoSel}">${g?g+' grado':'Todos'}</button>`).join('');
+  const aulas = AULAS.filter(a=>!gradoSel || a.startsWith(gradoSel));
+  const conDatos = AULAS.filter(a=>ticOf(a).length).length;
+  $('ticAulasInfo').textContent = `${conDatos} de ${AULAS.length} aulas con equipos registrados · Toca un aula para registrar o editar.`;
+  $('aulaGrid').innerHTML = aulas.map(a=>{
+    const list = ticOf(a), malos = list.filter(x=>x.estado==='M').length;
+    const mini = list.length ? TIC_TIPOS.map(tp=>{ const n=list.filter(x=>x.tipo===tp).length; return n?`<span>${tp} ${n}</span>`:''; }).join('') + (malos?`<span style="background:var(--maloSoft);color:var(--malo)">${malos} malo(s)</span>`:'') : '<span>Sin registrar</span>';
+    return `<button type="button" class="aula${list.length?'':' vacia'}${malos?' alerta':''}" data-aula="${a}" aria-label="Aula ${a}, ${list.length} equipo(s)"><h3>${a}</h3><div class="mini">${mini}</div></button>`;
+  }).join('');
+}
+function openAula(a){
+  aulaSel = a; $('aulaTitle').textContent = 'Aula ' + a + ' · Equipos TIC';
+  $('ticAddRow').innerHTML = TIC_TIPOS.map(tp=>`<button type="button" class="btn small" data-add="${tp}">+ ${tp}</button>`).join('') + `<button type="button" class="btn small primary" data-add="__set">+ Juego completo</button>`;
+  renderAulaItems(); $('aulaDialog').showModal();
+}
+function renderAulaItems(){
+  const list = ticOf(aulaSel);
+  const num = {}; 
+  $('ticItems').innerHTML = list.length ? list.map(t=>{
+    num[t.tipo]=(num[t.tipo]||0)+1;
+    const f=(k,l,sn)=>`<div class="field"><label for="t_${k}_${t.id}">${l}</label>${sn?`<div class="inline"><input id="t_${k}_${t.id}" data-id="${t.id}" data-f="${k}" value="${esc(t[k])}"><button type="button" class="sn-btn" data-snt="${t.id}" data-f="${k}">S/N</button></div>`:`<input id="t_${k}_${t.id}" data-id="${t.id}" data-f="${k}" value="${esc(t[k])}">`}</div>`;
+    return `<div class="tic-item"><div class="tic-head"><b>${t.tipo} ${num[t.tipo]}</b><button type="button" class="btn small danger" data-del="${t.id}">Quitar</button></div>
+      <div class="form-grid">
+        <div class="field"><label for="t_estado_${t.id}">Estado</label><select id="t_estado_${t.id}" data-id="${t.id}" data-f="estado">${Object.entries(ESTADOS).map(([k,l])=>`<option value="${k}" ${t.estado===k?'selected':''}>${l}</option>`).join('')}</select></div>
+        ${f('marca','Marca')}${f('modelo','Modelo')}${f('color','Color')}${f('codigo','Código patrimonial',true)}${f('serie','N° de serie',true)}${f('obs','Observaciones')}
+      </div></div>`;
+  }).join('') : '<p class="muted" style="margin-top:14px">Esta aula aún no tiene equipos registrados.</p>';
+}
+function ticReportHTML(){
+  const all = allTic(); if(!all.length) return '';
+  const det = AULAS.flatMap(a=>ticOf(a).map(t=>`<tr><td>${t.tipo}</td><td>Aula ${a}</td><td>${ESTADOS[t.estado]}</td><td>${dash(t.marca)}</td><td>${dash(t.modelo)}</td><td>${dash(t.color)}</td><td>${dash(t.codigo)}</td><td>${dash(t.serie)}</td><td>${dash(t.obs)}</td></tr>`)).join('');
+  return `<h2>TIC en aulas · Detalle</h2>
+    <table><colgroup><col style="width:10%"><col style="width:10%"><col style="width:8%"><col style="width:11%"><col style="width:11%"><col style="width:8%"><col style="width:13%"><col style="width:13%"><col style="width:16%"></colgroup><thead><tr><th>Equipo</th><th>Ubicación</th><th>Estado</th><th>Marca</th><th>Modelo</th><th>Color</th><th>Cód. patrimonio</th><th>N° de serie</th><th>Obs.</th></tr></thead><tbody>${det}</tbody></table>`;
+}
+function exportTicCSV(){
+  const rows=[['Aula','Equipo','Estado','Marca','Modelo','Código patrimonial','N° de serie','Observaciones']];
+  AULAS.forEach(a=>ticOf(a).forEach(t=>rows.push([a,t.tipo,ESTADOS[t.estado],t.marca,t.modelo,t.codigo,t.serie,t.obs])));
+  const csv = '\uFEFF' + rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  download(`tic-aulas-${fileDate()}.csv`, csv, 'text/csv;charset=utf-8;');
+}
+
+/* ---------- Sala de cómputo ---------- */
+const PC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>';
+function renderLab(){
+  const pcs = visiblePcs();
+  $('labOk').textContent = pcs.filter(p=>p.estado==='ok').length;
+  $('labFalla').textContent = pcs.filter(p=>p.estado==='falla').length;
+  $('labMal').textContent = pcs.filter(p=>p.estado==='mal').length;
+  const open = openIncs().length;
+  $('labInc').textContent = open;
+  $('tabFallas').textContent = open ? `(${open})` : '';
+  $('pcGrid').innerHTML = pcs.map(p=>{
+    const n = openIncs(pcLabel(p.n)).length;
+    return `<button class="pc ${p.estado}${p.n<=0?' teacher':''}" data-pc="${p.n}" aria-label="${pcLabel(p.n)}, ${PC_ESTADOS[p.estado]}${n?`, ${n} falla(s) pendiente(s)`:''}">${PC_ICON}<b>${pcLabel(p.n)}</b><small>${PC_ESTADOS[p.estado]}</small>${n?`<span class="badge" aria-hidden="true">${n}</span>`:''}</button>`;
+  }).join('');
+}
+let editingPc = null;
+function openPc(n){
+  const p = state.pcs.find(x=>x.n===n); editingPc = p;
+  $('pcTitle').textContent = pcLabel(n);
+  document.querySelector(`input[name="pEstado"][value="${p.estado}"]`).checked = true;
+  $('compGrid').innerHTML = COMPONENTES.map(([k,l])=>`<label class="comp"><input type="checkbox" data-comp="${k}" ${p.comps[k]?'checked':''}/> ${l}</label>`).join('');
+  document.querySelectorAll('input[name="pCable"]').forEach(r=> r.checked = r.value===p.tipoCable);
+  toggleSecciones();
+  $('pModelo').value=p.modelo; $('pModeloMon').value=p.modeloMon; $('pColor').value=p.color; $('pMarcaTec').value=p.marcaTec; $('pModeloTec').value=p.modeloTec; $('pMarcaMou').value=p.marcaMou; $('pModeloMou').value=p.modeloMou;
+  $('pMarca').value=p.marca; $('pCodigo').value=p.codigo; $('pSerie').value=p.serie; $('pCodMon').value=p.codMon; $('pMarcaMon').value=p.marcaMon; $('pSerieMon').value=p.serieMon; $('pObs').value=p.obs;
+  renderPcIncs();
+  $('pcDialog').showModal();
+}
+function renderPcIncs(){
+  const list = state.incidencias.filter(i=>i.equipo===pcLabel(editingPc.n)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('pcIncList').innerHTML = list.length ? list.map(incHTML).join('') : '<p class="muted" style="margin:0">Sin fallas registradas.</p>';
+}
+function toggleCableTipo(){ const c = document.querySelector('#compGrid input[data-comp="cableVideo"]'); $('cableTipoWrap').hidden = !(c && c.checked); }
+/* Muestra en la ficha solo las secciones de las piezas marcadas (CPU, Monitor, Teclado, Mouse). Lo escrito no se borra: solo se oculta. */
+function toggleSecciones(){
+  toggleCableTipo();
+  document.querySelectorAll('#pcForm [data-sec]').forEach(sec=>{ const c = document.querySelector(`#compGrid input[data-comp="${sec.dataset.sec}"]`); sec.hidden = !(c && c.checked); });
+}
+function savePc(){
+  const p = editingPc;
+  p.estado = document.querySelector('input[name="pEstado"]:checked').value;
+  document.querySelectorAll('#compGrid input').forEach(i=> p.comps[i.dataset.comp] = i.checked);
+  const tc = document.querySelector('input[name="pCable"]:checked');
+  p.tipoCable = p.comps.cableVideo && tc ? tc.value : (p.comps.cableVideo ? p.tipoCable : '');
+  p.marca=$('pMarca').value.trim(); p.codigo=$('pCodigo').value.trim(); p.serie=$('pSerie').value.trim(); p.codMon=$('pCodMon').value.trim(); p.marcaMon=$('pMarcaMon').value.trim(); p.serieMon=$('pSerieMon').value.trim();
+  p.modelo=$('pModelo').value.trim(); p.modeloMon=$('pModeloMon').value.trim(); p.color=$('pColor').value.trim(); p.marcaTec=$('pMarcaTec').value.trim(); p.modeloTec=$('pModeloTec').value.trim(); p.marcaMou=$('pMarcaMou').value.trim(); p.modeloMou=$('pModeloMou').value.trim();
+  p.obs=$('pObs').value.trim();
+  persist(); renderAll();
+}
+
+/* ---------- Fallas ---------- */
+function incHTML(i){
+  return `<div class="inc ${i.estado}"><div class="inc-text">
+    <span class="tag ${i.estado}">${i.estado==='abierta'?'Pendiente':'Resuelta'}</span> <b>${esc(i.equipo)}</b>${i.comp?` · ${esc(i.comp)}`:''}
+    <div>${esc(i.descripcion)}</div>
+    <div class="inc-meta">Reportada el ${fmtDate(i.fecha)}${i.estado==='resuelta'?` · Resuelta el ${fmtDate(i.fechaSolucion)}${i.solucion?`: ${esc(i.solucion)}`:''}`:''}</div>
+  </div><div class="row-actions">
+    ${i.estado==='abierta'?`<button type="button" class="btn small primary" data-inc="resolver" data-id="${i.id}">Marcar resuelta</button>`:`<button type="button" class="btn small" data-inc="reabrir" data-id="${i.id}">Reabrir</button>`}
+    <button type="button" class="btn small danger" data-inc="borrar" data-id="${i.id}" aria-label="Eliminar falla">Eliminar</button>
+  </div></div>`;
+}
+function renderIncs(){
+  const f = $('incFiltro').value;
+  const list = state.incidencias.filter(i=>!f || i.estado===f).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('incList').innerHTML = list.length ? list.map(incHTML).join('') : `<div class="card empty">${f==='abierta'?'No hay fallas pendientes. ¡Todo funciona!':'No hay fallas en esta lista.'}</div>`;
+}
+function openIncForm(equipo){
+  const opts = visiblePcs().map(p=>pcLabel(p.n)).concat(['Proyector','Impresora','Router / Internet','Otro equipo']);
+  $('iEquipo').innerHTML = opts.map(o=>`<option>${esc(o)}</option>`).join('');
+  $('iEquipo').value = equipo || 'PC-01';
+  $('iComp').innerHTML = '<option value="">—</option>' + COMPONENTES.map(([,l])=>`<option>${l}</option>`).join('') + '<option>Software / sistema</option>';
+  $('iFecha').value = today(); $('iDesc').value=''; $('iGrave').value='falla';
+  $('incDialog').showModal(); $('iDesc').focus();
+}
+function syncPcEstado(equipo){
+  const pc = state.pcs.find(p=>pcLabel(p.n)===equipo); if(!pc) return;
+  if(!openIncs(equipo).length && pc.estado!=='ok') pc.estado='ok';
+}
+async function handleIncAction(e){
+  const b = e.target.closest('button[data-inc]'); if(!b) return;
+  const inc = state.incidencias.find(i=>i.id===b.dataset.id); if(!inc) return;
+  if(b.dataset.inc==='resolver'){
+    const sol = await ask('Marcar como resuelta la falla de ' + inc.equipo + '.', {input:'¿Cómo se solucionó? (opcional)', ok:'Marcar resuelta'});
+    if(sol===null) return;
+    inc.estado='resuelta'; inc.solucion=sol.trim(); inc.fechaSolucion=today(); syncPcEstado(inc.equipo);
+  } else if(b.dataset.inc==='reabrir'){
+    inc.estado='abierta'; inc.fechaSolucion=''; const pc=state.pcs.find(p=>pcLabel(p.n)===inc.equipo); if(pc&&pc.estado==='ok') pc.estado='falla';
+  } else if(b.dataset.inc==='borrar'){
+    if(!(await ask('¿Eliminar esta falla del registro?', {ok:'Sí, eliminar', danger:true}))) return;
+    state.incidencias = state.incidencias.filter(i=>i!==inc); syncPcEstado(inc.equipo);
+  }
+  persist(); renderAll();
+  if($('pcDialog').open){ const p=editingPc; openPcRefresh(p); }
+}
+function openPcRefresh(p){ document.querySelector(`input[name="pEstado"][value="${p.estado}"]`).checked = true; document.querySelectorAll('#compGrid input').forEach(i=> i.checked = p.comps[i.dataset.comp]); toggleSecciones(); renderPcIncs(); }
+function initForms(){
+  $('schoolTitle').textContent = state.schoolName;
+  buildSimpleForm('redForm', RED_FIELDS, state.red);
+  buildSimpleForm('firmaForm', FIRMA_FIELDS, state.firmas);
+  $('yearLabel').textContent = state.firmas.periodo || new Date().getFullYear();
+}
+
+function init(){
+  loadState();
+  $('bCategoria').innerHTML = CATEGORIES.filter(c=>!c.oculto).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  initForms();
+  $('firmaForm').addEventListener('input', ()=>{ $('yearLabel').textContent = state.firmas.periodo; $('schoolTitle').textContent = state.schoolName; });
+
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected', x===t ? 'true':'false'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+t.dataset.tab));
+  }));
+
+  ['searchInput','fCategoria','fUbicacion','fEstado'].forEach(id=>$(id).addEventListener('input', renderInventario));
+  $('addBtn').addEventListener('click', ()=>openForm(null));
+  $('kitBtn').addEventListener('click', async ()=>{
+    const KIT = [['proyector_portatil','Proyector'],['control','Control remoto'],['cable_hdmi','Cable HDMI'],['cable_extension','Cable extensión'],['cable_auxiliar','Cable auxiliar'],['parlante','Parlante pequeño']];
+    const ya = state.records.filter(r=>r.denominacion.startsWith('Kit proyector portátil')).length;
+    const n = ya ? ' ' + (Math.floor(ya/KIT.length)+1) : '';
+    if(!(await ask('Se agregarán las 6 piezas del kit de proyector portátil' + n + ' en el AIP, en estado Bueno. Luego puedes editar cada una.', {ok:'Agregar kit'}))) return;
+    KIT.forEach(([cat,l])=>state.records.push(cleanRecord({ categoria:cat, denominacion:'Kit proyector portátil' + n + ' – ' + l, ubicacion:'AIP', cantidad:1, estado:'B' })));
+    persist(); renderAll();
+    $('searchInput').value = 'Kit proyector'; renderInventario();
+  });
+  $('bienesBody').addEventListener('click', async e=>{
+    const b = e.target.closest('button[data-act]'); if(!b) return;
+    if(b.dataset.act==='add') return openForm(null);
+    const rec = state.records.find(r=>r.id===b.dataset.id); if(!rec) return;
+    if(b.dataset.act==='edit') openForm(rec);
+    if(b.dataset.act==='dup') openForm(rec, true);
+    if(b.dataset.act==='del' && await ask(`¿Eliminar "${rec.denominacion}" (${rec.cantidad})?`, {ok:'Sí, eliminar', danger:true})){
+      state.records = state.records.filter(r=>r.id!==rec.id); persist(); renderAll();
+    }
+  });
+  $('bCategoria').addEventListener('change', ()=>{
+    const d=$('bDenominacion'); if(!d.value || CATEGORIES.some(c=>c.name===d.value)) d.value = catName($('bCategoria').value);
+  });
+  $('bCodigo').addEventListener('input', checkCodigo);
+  document.querySelectorAll('.sn-btn').forEach(b=>b.addEventListener('click', ()=>{ $(b.dataset.sn).value='S/N'; checkCodigo(); }));
+  $('bienForm').addEventListener('submit', e=>{ e.preventDefault(); saveForm(false); });
+  $('dlgSaveAnother').addEventListener('click', ()=>saveForm(true));
+  $('dlgCancel').addEventListener('click', ()=>dlg.close());
+  $('dlgClose').addEventListener('click', ()=>dlg.close());
+
+  $('backupBtn').addEventListener('click', backup);
+  $('printBtn').addEventListener('click', printReport);
+  $('excelBtn').addEventListener('click', exportExcel);
+  $('restoreInput').addEventListener('change', e=>{ if(e.target.files[0]) restore(e.target.files[0]); e.target.value=''; });
+  $('clearBtn').addEventListener('click', async ()=>{
+    if(await ask('¿Borrar TODO el inventario de este dispositivo (bienes, PC, fallas y TIC en aulas)? No se puede deshacer.', {ok:'Sí, borrar todo', danger:true})){
+      state.records=[]; state.pcs=[]; state.incidencias=[]; state.tic={}; persist(); renderAll();
+    }
+  });
+
+  $('gradoChips').addEventListener('click', e=>{ const b=e.target.closest('[data-grado]'); if(!b) return; gradoSel=b.dataset.grado; renderTic(); });
+  $('aulaGrid').addEventListener('click', e=>{ const b=e.target.closest('[data-aula]'); if(b) openAula(b.dataset.aula); });
+  $('ticAddRow').addEventListener('click', e=>{
+    const b=e.target.closest('[data-add]'); if(!b) return;
+    const tipos = b.dataset.add==='__set' ? TIC_TIPOS : [b.dataset.add];
+    state.tic[aulaSel] = ticOf(aulaSel).concat(tipos.map(tp=>cleanTic({tipo:tp})));
+    persist(); renderAulaItems(); renderTic();
+  });
+  $('ticItems').addEventListener('input', e=>{
+    const el=e.target; if(!el.dataset.f) return;
+    const t = ticOf(aulaSel).find(x=>x.id===el.dataset.id); if(!t) return;
+    t[el.dataset.f] = el.value; persist(); renderTic();
+  });
+  $('ticItems').addEventListener('click', async e=>{
+    const sn=e.target.closest('[data-snt]');
+    if(sn){ const t=ticOf(aulaSel).find(x=>x.id===sn.dataset.snt); t[sn.dataset.f]='S/N'; $('t_'+sn.dataset.f+'_'+t.id).value='S/N'; persist(); return; }
+    const d=e.target.closest('[data-del]'); if(!d) return;
+    const t0 = ticOf(aulaSel).find(x=>x.id===d.dataset.del);
+    if(!(await ask('¿Quitar ' + (t0?t0.tipo:'este equipo') + ' del aula ' + aulaSel + '?', {ok:'Sí, quitar', danger:true}))) return;
+    state.tic[aulaSel] = ticOf(aulaSel).filter(x=>x.id!==d.dataset.del); persist(); renderAulaItems(); renderTic();
+  });
+  $('pcGrid').addEventListener('click', e=>{ const b=e.target.closest('[data-pc]'); if(b) openPc(Number(b.dataset.pc)); });
+  $('compGrid').addEventListener('change', toggleSecciones);
+  $('pcForm').addEventListener('submit', e=>{ e.preventDefault(); savePc(); $('pcDialog').close(); });
+  $('pcNewInc').addEventListener('click', ()=>{ savePc(); openIncForm(pcLabel(editingPc.n)); });
+  $('newIncBtn').addEventListener('click', ()=>openIncForm());
+  $('newIncBtn2').addEventListener('click', ()=>openIncForm());
+  $('incFiltro').addEventListener('change', renderIncs);
+  $('incList').addEventListener('click', handleIncAction);
+  $('pcIncList').addEventListener('click', handleIncAction);
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click', ()=>$(b.dataset.close).close()));
+  $('incForm').addEventListener('submit', e=>{
+    e.preventDefault(); if(!$('incForm').reportValidity()) return;
+    const inc = cleanInc({ equipo:$('iEquipo').value, fecha:$('iFecha').value, comp:$('iComp').value, descripcion:$('iDesc').value.trim() });
+    state.incidencias.push(inc);
+    const pc = state.pcs.find(p=>pcLabel(p.n)===inc.equipo);
+    if(pc){
+      if($('iGrave').value==='mal') pc.estado='mal'; else if(pc.estado==='ok') pc.estado='falla';
+    }
+    persist(); renderAll(); $('incDialog').close();
+    if($('pcDialog').open) openPcRefresh(editingPc);
+  });
+
+  renderAll();
+  // Pide al navegador que no borre los datos de la app por falta de espacio.
+  if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+<!-- ===== Conexión a Firebase (agregado) ===== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBK75N156_8MZ_Z8mZ2qpC4hEm2O13J0Jo",
+  authDomain: "inventario---aip.firebaseapp.com",
+  projectId: "inventario---aip",
+  storageBucket: "inventario---aip.firebasestorage.app",
+  messagingSenderId: "729523774437",
+  appId: "1:729523774437:web:3a64f651d00519cf3f450c"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const REF = doc(db, "inventario", "principal");
+
+/* ---------- Pantalla de inicio de sesión ---------- */
+const ov = document.createElement("div");
+ov.id = "fbLogin";
+ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:#f4f6f8;display:flex;align-items:center;justify-content:center;font-family:system-ui,Segoe UI,Arial,sans-serif;padding:16px";
+ov.innerHTML = `
+  <div style="background:#fff;border:1px solid #d9dee3;border-radius:12px;padding:28px;width:100%;max-width:340px;box-shadow:0 4px 18px rgba(0,0,0,.08)">
+    <h2 style="margin:0 0 4px;font-size:20px;color:#1f2933">Inventario AIP</h2>
+    <p style="margin:0 0 18px;font-size:14px;color:#52606d">Inicia sesión para continuar</p>
+    <label style="font-size:13px;color:#52606d">Correo</label>
+    <input id="fbMail" type="email" autocomplete="username" style="width:100%;box-sizing:border-box;margin:4px 0 12px;padding:10px;border:1px solid #bcc3ca;border-radius:8px;font-size:15px">
+    <label style="font-size:13px;color:#52606d">Contraseña</label>
+    <input id="fbPass" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;margin:4px 0 12px;padding:10px;border:1px solid #bcc3ca;border-radius:8px;font-size:15px">
+    <div id="fbErr" style="color:#b42318;font-size:13px;min-height:18px;margin-bottom:8px"></div>
+    <button id="fbBtn" style="width:100%;padding:11px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-size:15px;cursor:pointer">Entrar</button>
+  </div>`;
+document.body.appendChild(ov);
+
+const outBtn = document.createElement("button");
+outBtn.textContent = "Cerrar sesión";
+outBtn.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:9999;padding:6px 10px;font-size:12px;border:1px solid #bcc3ca;border-radius:8px;background:#fff;color:#52606d;cursor:pointer;display:none";
+outBtn.onclick = () => signOut(auth).then(() => location.reload());
+document.body.appendChild(outBtn);
+
+const $id = (i) => document.getElementById(i);
+const msg = (t, err) => {
+  const el = $id("saveState"); if (!el) return;
+  el.textContent = t; el.classList.toggle("error", !!err);
+};
+
+async function entrar() {
+  $id("fbErr").textContent = "";
+  $id("fbBtn").disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, $id("fbMail").value.trim(), $id("fbPass").value);
+  } catch (e) {
+    $id("fbErr").textContent = (e.code === "auth/network-request-failed")
+      ? "Sin conexión a internet."
+      : "Correo o contraseña incorrectos.";
+  }
+  $id("fbBtn").disabled = false;
+}
+$id("fbBtn").onclick = entrar;
+$id("fbPass").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(); });
+
+/* ---------- Sincronización con Firestore ---------- */
+let cloudReady = false, timer = null;
+
+async function guardarNube() {
+  if (!cloudReady) return;
+  try {
+    await setDoc(REF, { json: JSON.stringify(state), updated: serverTimestamp() });
+    msg("☁ Guardado en la nube", false);
+    setTimeout(() => { if ($id("saveState").textContent.startsWith("☁")) msg("", false); }, 1800);
+  } catch (e) {
+    msg("⚠ No se pudo guardar en la nube", true);
+    console.error(e);
+  }
+}
+
+// Se conserva el guardado local original y se agrega el de la nube.
+const persistOriginal = window.persist;
+window.persist = function (silent) {
+  persistOriginal(silent);
+  if (cloudReady) { clearTimeout(timer); timer = setTimeout(guardarNube, 800); }
+};
+
+async function cargarNube() {
+  try {
+    const snap = await getDoc(REF);
+    if (snap.exists() && snap.data().json) {
+      applyLoaded(JSON.parse(snap.data().json));   // la nube manda
+      persistOriginal(true);
+      initForms();
+      renderAll();
+    }
+    cloudReady = true;
+    if (!snap.exists()) await guardarNube();        // primera vez: sube lo que ya tenías
+  } catch (e) {
+    console.error(e);
+    msg("⚠ No se pudo leer la nube; se usan datos locales", true);
+  }
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    ov.style.display = "none";
+    outBtn.style.display = "block";
+    const iniciar = () => cargarNube();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(iniciar, 0));
+    else iniciar();
+  } else {
+    cloudReady = false;
+    ov.style.display = "flex";
+    outBtn.style.display = "none";
+  }
+});
+</script>
+</body>
+</html>
