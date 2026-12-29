@@ -671,7 +671,7 @@ function defaults(obj){ const o={}; obj.forEach(([k,,d])=>o[k]=d); return o; }
 const GRADOS = ['1°','2°','3°','4°','5°','6°'];
 const SECCIONES = ['A','B','C','D','E'];
 const AULAS = GRADOS.flatMap(g=>SECCIONES.map(sec=>g+' '+sec));
-const TIC_TIPOS = ['Monitor','CPU','Proyector','Control','Router'];
+const TIC_TIPOS = ['Monitor','CPU','Proyector','Control','Router','Estabilizador'];
 function cleanTic(t){ return { id: typeof t.id==='string'?t.id:uid(), tipo: t.tipo==='PC' ? 'Monitor' : TIC_TIPOS.includes(t.tipo)?t.tipo:'Monitor', estado:['B','R','M'].includes(t.estado)?t.estado:'B',
   marca:String(t.marca||''), modelo:String(t.modelo||''), color:String(t.color||''), codigo:String(t.codigo||''), serie:String(t.serie||''), obs:String(t.obs||''),
   codTec:String(t.codTec||''), serieTec:String(t.serieTec||''), codMou:String(t.codMou||''), serieMou:String(t.serieMou||'') }; }
@@ -909,7 +909,7 @@ const EQUIPOS = [
 ];
 const XO_ROBOTICA = ['laptop_xo','cargador_xo','robotica'];
 /* Qué suma cada equipo de TIC EN AULAS: una PC trae su monitor, teclado, mouse y cable poder; el CPU se registra aparte. */
-const TIC_CATS = { Monitor:['monitor','teclado','mouse','cable_poder'], CPU:['cpu'], Proyector:['proyector'], Control:['control'], Router:['router'] };
+const TIC_CATS = { Monitor:['monitor','teclado','mouse','cable_poder'], CPU:['cpu'], Proyector:['proyector'], Control:['control'], Router:['router'], Estabilizador:['estabilizador'] };
 const esAula = u => { const n = normU(u); return n.startsWith('aula') || AULAS.some(a=>normU(a)===n); };
 const compLabel = k => (COMPONENTES.find(([c])=>c===k)||[,''])[1];
 let stockEnAip = false; // true solo al armar los informes (PDF y Excel)
@@ -1043,10 +1043,38 @@ function openForm(rec, isDuplicate){
   $('bDenominacion').focus(); $('bDenominacion').select();
 }
 function checkCodigo(){
-  const c = $('bCodigo').value.trim();
-  const clash = c && c.toUpperCase()!=='S/N' && state.records.some(r=>r.id!==editingId && r.codigoPatrimonial.trim()===c);
-  $('codigoWarn').textContent = clash ? 'Este código ya está registrado en otro bien.' : '';
+  const donde = otroConCodigo($('bCodigo').value, 'r:'+editingId);
+  $('codigoWarn').textContent = donde ? '⚠ Código repetido: ya está en ' + donde : '';
 }
+/* ---------- Aviso de código patrimonial repetido (inventario, PC del AIP y aulas) ---------- */
+const PC_CODS = { pCodigo:['codigo','CPU'], pCodMon:['codMon','monitor'], pCodTec:['codTec','teclado'], pCodMou:['codMou','mouse'] };
+const normCod = v => String(v||'').trim().toUpperCase();
+function otroConCodigo(valor, propio){
+  const c = normCod(valor); if(!c || c==='S/N') return '';
+  const usos = [];
+  state.records.forEach(r=>usos.push(['r:'+r.id, r.codigoPatrimonial, r.denominacion+' ('+r.ubicacion+')']));
+  state.pcs.forEach(p=>Object.values(PC_CODS).forEach(([f,n])=>usos.push(['p:'+p.n+':'+f, p[f], pcLabel(p.n)+', '+n])));
+  AULAS.forEach(a=>ticOf(a).forEach(t=>[['codigo',t.tipo],['codTec','teclado'],['codMou','mouse']].forEach(([f,n])=>usos.push(['t:'+t.id+':'+f, t[f], 'Aula '+a+', '+n]))));
+  const u = usos.find(([k,v])=>k!==propio && normCod(v)===c);
+  return u ? u[2] : '';
+}
+function revisarCodigo(el){
+  if(!el || el.tagName!=='INPUT') return;
+  let propio;
+  if(['codigo','codTec','codMou'].includes(el.dataset.f)) propio = 't:'+el.dataset.id+':'+el.dataset.f;
+  else if(el.id==='k_codigoPatrimonial') propio = editingKit ? 'r:'+editingKit.id : '';
+  else if(PC_CODS[el.id]) propio = 'p:'+editingPc.n+':'+PC_CODS[el.id][0];
+  else return;
+  const caja = el.closest('.field') || el.parentElement;
+  let w = caja.querySelector('.cod-rep');
+  if(!w){ w = document.createElement('span'); w.className='warn-text cod-rep'; caja.appendChild(w); }
+  const donde = otroConCodigo(el.value, propio);
+  w.textContent = donde ? '⚠ Código repetido: ya está en ' + donde : '';
+}
+document.addEventListener('close', e=>e.target.querySelectorAll('.cod-rep').forEach(w=>w.remove()), true); // no arrastrar avisos a otra ficha
+['input','focusin'].forEach(ev=>document.addEventListener(ev, e=>revisarCodigo(e.target)));
+document.addEventListener('click', e=>{ const b=e.target.closest('.sn-btn'); if(b) revisarCodigo(b.parentElement.querySelector('input')); });
+
 function readForm(){
   return cleanRecord({
     id: editingId || uid(), categoria:$('bCategoria').value, denominacion:$('bDenominacion').value.trim(), ubicacion:$('bUbicacion').value.trim(),
@@ -1103,7 +1131,7 @@ function restore(file){
 /* Lista única de todo lo registrado (INVENTARIO + PC del AIP + TIC en aulas).
    La usan la hoja Inventario del Excel y el Resumen por categoría, para que todos los números coincidan con el Resumen de equipos. */
 function todoRegistrado(){
-  const TIC_CAT1 = { Monitor:'monitor', CPU:'cpu', Proyector:'proyector', Control:'control', Router:'router' };
+  const TIC_CAT1 = { Monitor:'monitor', CPU:'cpu', Proyector:'proyector', Control:'control', Router:'router', Estabilizador:'estabilizador' };
   const TIC_PIEZAS = [['monitor','Monitor'],['teclado','Teclado'],['mouse','Mouse'],['cable_poder','Cable poder']]; // cada PC de aula trae estas piezas
   const PC_EST = { ok:'B', falla:'R', mal:'M' };
   const orden = id => { const k = CATEGORIES.findIndex(c=>c.id===id); return k<0 ? 999 : k; };
